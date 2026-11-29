@@ -55,7 +55,7 @@ textarea{width:100%;height:150px;margin-top:8px;font:12px/1.4 ui-monospace,Menlo
 <body>
 <header>
   <h1>🧩 Xưởng khối lệnh</h1>
-  <select id="sample" style="padding:7px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-weight:600"><option value="">✨ Tải mẫu…</option><option value="star">⭐ Game bắt sao</option><option value="card">🎂 Thiệp chúc mừng</option><option value="slides">📊 Thuyết trình</option><option value="quiz">❓ Quiz</option><option value="wheel">🎡 Vòng quay may mắn</option><option value="esp">📶 Điều khiển ESP</option><option value="chars">🧑‍🤝‍🧑 Mỗi nhân vật một kịch bản</option><option value="ball">🏓 Bóng nảy &amp; vợt</option><option value="ship">🚀 Lái tàu bằng phím</option><option value="msg">💣 Phát tin &amp; khối tự tạo</option></select>
+  <select id="sample" style="padding:7px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-weight:600"><option value="">✨ Tải mẫu…</option><option value="star">⭐ Game bắt sao</option><option value="card">🎂 Thiệp chúc mừng</option><option value="slides">📊 Thuyết trình</option><option value="quiz">❓ Quiz</option><option value="m3d1">🧊 3D: khối xoay theo chuột</option><option value="m3d2">🪐 3D: ba mô hình tự quay</option><option value="m3d3">🍩 3D: donut nhìn theo chuột</option><option value="wheel">🎡 Vòng quay may mắn</option><option value="esp">📶 Điều khiển ESP</option><option value="chars">🧑‍🤝‍🧑 Mỗi nhân vật một kịch bản</option><option value="ball">🏓 Bóng nảy &amp; vợt</option><option value="ship">🚀 Lái tàu bằng phím</option><option value="msg">💣 Phát tin &amp; khối tự tạo</option></select>
   <button class="alt" id="clear">🗑 Xóa hết</button>
   <label style="font-size:13px;display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="live" checked> ⚡ Tự cập nhật</label>
   <button id="run">▶ Chạy thử</button>
@@ -107,10 +107,12 @@ async function run(B, st, alive, quiet, start, EXS){
   var lastdx=0,lastdy=0,curdx=0,curdy=0,pcx=null,pcy=null,r3=[],l3=0;
   var r3loop=()=>{if(l3)return;l3=1;var last=performance.now();var fr3=t=>{if(!alive())return;t=t||performance.now();var dt=Math.min(.1,(t-last)/1000);last=t;lastdx=curdx;lastdy=curdy;curdx=0;curdy=0;
     r3=r3.filter(o=>o.isConnected);
-    r3.forEach(o=>{var s=o._3;if(s.vx||s.vy||s.vz){s.rx+=s.vx*dt;s.ry+=s.vy*dt;s.rz+=s.vz*dt;s.dirty=1}
-      if(s.mouse){var k=s.mouse.k;if(s.mouse.m=='look'){var ox=parseFloat(o.style.left)||50,oy=parseFloat(o.style.top)||50,ty=(mx-ox)*1.2*k,tx=(my-oy)*1.2*k;s.ry+=(ty-s.ry)*.2;s.rx+=(tx-s.rx)*.2;s.dirty=1}
-        else if((s.mouse.m=='move'||md)&&(lastdx||lastdy)){s.ry+=lastdx*.5*k;s.rx+=lastdy*.5*k;s.dirty=1}}
-      if(s.dirty){s.rx=((s.rx%360)+360)%360;s.ry=((s.ry%360)+360)%360;s.rz=((s.rz%360)+360)%360;draw3d(s);s.dirty=0}});
+    r3.forEach(o=>{var s=o._3,H=M3H;
+      if(s.vx||s.vy||s.vz){s.R=H.mul(H.mul(H.rot(2,s.vz*dt),H.mul(H.rot(1,s.vy*dt),H.rot(0,s.vx*dt))),s.R);s.dirty=1}
+      if(s.mouse){var k=s.mouse.k;
+        if(s.mouse.m=='look'){var ox=parseFloat(o.style.left)||50,oy=parseFloat(o.style.top)||50,Rt=H.mul(H.rot(0,(my-oy)*1.2*k),H.rot(1,(mx-ox)*1.2*k));s.R=H.orth(s.R.map((rw,i)=>rw.map((v,j)=>v+(Rt[i][j]-v)*.2)));s.dirty=1}
+        else if((s.mouse.m=='move'||md)&&(lastdx||lastdy)){var iv=s.mouse.iv||'n',sv=iv.indexOf('v')>=0?-1:1,sh=iv.indexOf('h')>=0?-1:1;s.R=H.mul(H.mul(H.rot(0,lastdy*.5*k*sv),H.rot(1,lastdx*.5*k*sh)),s.R);s.dirty=1}}
+      if(s.dirty){s.R=H.orth(s.R);draw3d(s);s.dirty=0}});
     requestAnimationFrame(fr3)};requestAnimationFrame(fr3)};
   r3loop();
   var MF1={abs:Math.abs,sqrt:q=>Math.sqrt(Math.abs(q)),cbrt:Math.cbrt,round:Math.round,floor:Math.floor,ceil:Math.ceil,trunc:Math.trunc,sign:Math.sign,sin:q=>Math.sin(q*Math.PI/180),cos:q=>Math.cos(q*Math.PI/180),tan:q=>Math.tan(q*Math.PI/180),asin:q=>Math.asin(q)*180/Math.PI,acos:q=>Math.acos(q)*180/Math.PI,atan:q=>Math.atan(q)*180/Math.PI,ln:Math.log,log:Math.log10,log2:Math.log2,exp:Math.exp,pow10:q=>Math.pow(10,q),deg2rad:q=>q*Math.PI/180,rad2deg:q=>q*180/Math.PI};
@@ -136,7 +138,7 @@ async function run(B, st, alive, quiet, start, EXS){
       case'mx':return mx; case'my':return my; case'mdown':return md;
       case'mdx':return lastdx;
       case'mdy':return lastdy;
-      case'm3dang':{var ao=n.w?(x.O&&x.O[n.w]):x.cur,as=ao&&ao._3;return as?Math.round(as['r'+(n.m||'y')]*100)/100:0}
+      case'm3dang':{var ao=n.w?(x.O&&x.O[n.w]):x.cur,as=ao&&ao._3;return as?Math.round(M3H.ang(as.R)[{x:0,y:1,z:2}[n.m||'y']]*100)/100:0}
       case'wres':{var wc=n.w?(x.O&&x.O[n.w]):x.cur;return wc?(wc._res||''):''}
       case'espr':return ESP.last;
       case'espres':return n.m=='raw'?(ESP.res||ESP.note):plain(ESP.res||ESP.note);
@@ -265,11 +267,11 @@ async function run(B, st, alive, quiet, start, EXS){
       [a,b].forEach(q=>{q.e.remove();for(var k in x.O)if(x.O[k]===q.e)delete x.O[k]});
       made.forEach((o,i)=>{if(i>0){var nn=nm+' '+(i+1);x.O[nn]=o;o._src=nn}});x._nw=made[0]},
     m3d:(n,x)=>{var sz=+ev(n.s,x)||200,o=document.createElement('div'),cv=document.createElement('canvas'),dpr=Math.min(2,window.devicePixelRatio||1);cv.width=cv.height=Math.round(sz*dpr);cv.style.cssText='display:block;width:'+sz+'px;height:'+sz+'px';o.appendChild(cv);
-      var s={m:mesh3d(n.v||'cube',n.ot),rx:20,ry:30,rz:0,vx:0,vy:0,vz:0,col:String(ev(n.k,x)),wr:n.wr||'both',cv:cv,mouse:null,dirty:0};o._3=s;place(o,x);r3.push(o);draw3d(s)},
-    m3dset:(n,x)=>{var s=x.cur&&x.cur._3;if(s){s.rx=+ev(n.x,x)||0;s.ry=+ev(n.y,x)||0;s.rz=+ev(n.z,x)||0;s.dirty=1}},
-    m3dturn:(n,x)=>{var s=x.cur&&x.cur._3;if(s){s.rx+=+ev(n.x,x)||0;s.ry+=+ev(n.y,x)||0;s.rz+=+ev(n.z,x)||0;s.dirty=1}},
+      var s={m:mesh3d(n.v||'cube',n.ot),R:M3H.euler(20,30,0),vx:0,vy:0,vz:0,col:String(ev(n.k,x)),wr:n.wr||'both',cv:cv,mouse:null,dirty:0};o._3=s;place(o,x);r3.push(o);draw3d(s)},
+    m3dset:(n,x)=>{var s=x.cur&&x.cur._3;if(s){s.R=M3H.euler(+ev(n.x,x)||0,+ev(n.y,x)||0,+ev(n.z,x)||0);s.dirty=1}},
+    m3dturn:(n,x)=>{var s=x.cur&&x.cur._3;if(s){var H=M3H;s.R=H.mul(H.mul(H.rot(2,+ev(n.z,x)||0),H.mul(H.rot(1,+ev(n.y,x)||0),H.rot(0,+ev(n.x,x)||0))),s.R);s.dirty=1}},
     m3dauto:(n,x)=>{var s=x.cur&&x.cur._3;if(s){s.vx=+ev(n.x,x)||0;s.vy=+ev(n.y,x)||0;s.vz=+ev(n.z,x)||0}},
-    m3dmouse:(n,x)=>{var s=x.cur&&x.cur._3;if(s)s.mouse={m:n.m||'move',k:+ev(n.p,x)||1}},
+    m3dmouse:(n,x)=>{var s=x.cur&&x.cur._3;if(s)s.mouse={m:n.m||'move',k:+ev(n.p,x)||1,iv:n.iv2||'n'}},
     next:(n,x)=>x.go(),
     set:(n,x)=>{V[ev(n.n,x)]=ev(n.v,x)},
     chg:(n,x)=>{var k=ev(n.n,x);V[k]=(+V[k]||0)+(+ev(n.v,x)||0)},
@@ -341,6 +343,16 @@ function wheelSVG(it,z){
   }
   return '<div style="position:relative;width:'+z+'px;height:'+z+'px"><svg class="wr" viewBox="-102 -102 204 204" width="'+z+'" height="'+z+'" style="display:block;will-change:transform">'+h+'<circle r="9" fill="#fff" stroke="#222" stroke-width="3"/></svg><div style="position:absolute;left:50%;top:-4px;translate:-50% 0;width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid #111"></div></div>';
 }
+function m3h(){
+  function mul(A,B){var C=[[0,0,0],[0,0,0],[0,0,0]];for(var i=0;i<3;i++)for(var j=0;j<3;j++)C[i][j]=A[i][0]*B[0][j]+A[i][1]*B[1][j]+A[i][2]*B[2][j];return C}
+  function rot(ax,d){var t=d*Math.PI/180,c=Math.cos(t),s=Math.sin(t);return ax==0?[[1,0,0],[0,c,-s],[0,s,c]]:ax==1?[[c,0,s],[0,1,0],[-s,0,c]]:[[c,-s,0],[s,c,0],[0,0,1]]}
+  function euler(a,b,c){return mul(rot(2,c),mul(rot(1,b),rot(0,a)))}
+  function nv(v){var l=Math.hypot(v[0],v[1],v[2])||1;return[v[0]/l,v[1]/l,v[2]/l]}
+  function orth(R){var r0=nv(R[0]),d=R[1][0]*r0[0]+R[1][1]*r0[1]+R[1][2]*r0[2],r1=nv([R[1][0]-d*r0[0],R[1][1]-d*r0[1],R[1][2]-d*r0[2]]);return[r0,r1,[r0[1]*r1[2]-r0[2]*r1[1],r0[2]*r1[0]-r0[0]*r1[2],r0[0]*r1[1]-r0[1]*r1[0]]]}
+  function ang(R){var b=Math.asin(Math.max(-1,Math.min(1,-R[2][0]))),a,c,k=180/Math.PI;if(Math.abs(R[2][0])<.99999){a=Math.atan2(R[2][1],R[2][2]);c=Math.atan2(R[1][0],R[0][0])}else{a=0;c=Math.atan2(-R[0][1],R[1][1])}return[(a*k+360)%360,(b*k+360)%360,(c*k+360)%360]}
+  return{mul:mul,rot:rot,euler:euler,orth:orth,ang:ang};
+}
+var M3H=m3h();
 function mesh3d(kind,txt){
   var V=[],F=[],cull=true,T=Math.PI*2,i,j;
   function ring(n,y,r){for(var i=0;i<n;i++){var a=i/n*T;V.push([Math.cos(a)*r,y,Math.sin(a)*r])}}
@@ -367,10 +379,10 @@ function mesh3d(kind,txt){
   return{v:V.map(function(p){return[p[0]/R,p[1]/R,p[2]/R]}),f:F,cull:cull};
 }
 function draw3d(s){
-  var cv=s.cv,g=cv.getContext('2d'),W=cv.width,m=s.m,r=Math.PI/180,cx=Math.cos(s.rx*r),sx=Math.sin(s.rx*r),cy=Math.cos(s.ry*r),sy=Math.sin(s.ry*r),cz=Math.cos(s.rz*r),sz=Math.sin(s.rz*r);
+  var cv=s.cv,g=cv.getContext('2d'),W=cv.width,m=s.m,R=s.R||M3H.euler(s.rx||0,s.ry||0,s.rz||0);
   if(!g)return;g.clearRect(0,0,W,W);
   var rgb=[76,151,255];try{g.fillStyle='#000';g.fillStyle=s.col||'#4c97ff';var h=String(g.fillStyle),mm;if(h.charAt(0)=='#'){if(h.length==4)h='#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3];rgb=[parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)]}else if(mm=h.match(/[\d.]+/g))rgb=[+mm[0],+mm[1],+mm[2]]}catch(e){}
-  var P=m.v.map(function(p){var x=p[0],y=p[1],z=p[2],t;t=y*cx-z*sx;z=y*sx+z*cx;y=t;t=x*cy+z*sy;z=-x*sy+z*cy;x=t;t=x*cz-y*sz;y=x*sz+y*cz;x=t;return[x,y,z]});
+  var P=m.v.map(function(p){return[R[0][0]*p[0]+R[0][1]*p[1]+R[0][2]*p[2],R[1][0]*p[0]+R[1][1]*p[1]+R[1][2]*p[2],R[2][0]*p[0]+R[2][1]*p[1]+R[2][2]*p[2]]});
   var D=3.2,sc=W*.5/1.35,Q=P.map(function(p){var f=D/(D-p[2]);return[W/2+p[0]*sc*f,W/2-p[1]*sc*f]}),fl=[];
   m.f.forEach(function(fc){
     var a=P[fc[0]],b=P[fc[1]],c=P[fc[2]],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,mx=0,my=0,mz=0;
@@ -402,7 +414,7 @@ var I=(k,v)=>[k,'in',v];
 var CLKM={once:'chờ bấm 1 lần rồi chạy tiếp',every:'mỗi lần bấm (chạy nền)'},KEYM={once:'chờ nhấn 1 lần rồi chạy tiếp',every:'mỗi lần nhấn (chạy nền)'};
 var ESPM={text:'chữ thuần (bỏ mã HTML)',raw:'nguyên văn (cả mã HTML)',json:'giá trị JSON theo khóa'};
 var MGOPS={uni:'1. Union (Hợp)',xor:'2. Combine (Kết hợp)',frg:'3. Fragment (Chia mảnh)',int:'4. Intersect (Giao)',sub:'5. Subtract (Trừ)'};
-var M3D={cube:'🧊 Khối lập phương',sphere:'⚽ Hình cầu',pyramid:'🔺 Hình chóp',cone:'🍦 Hình nón',cylinder:'🥫 Hình trụ',torus:'🍩 Vòng xuyến',octa:'💎 Bát diện'},M3W={both:'tô màu + viền',solid:'chỉ tô màu',wire:'khung dây'},M3M={move:'di chuyển chuột là xoay',drag:'giữ chuột và kéo để xoay',look:'luôn hướng về con trỏ chuột'},AXES={x:'trục x',y:'trục y',z:'trục z'};
+var M3D={cube:'🧊 Khối lập phương',sphere:'⚽ Hình cầu',pyramid:'🔺 Hình chóp',cone:'🍦 Hình nón',cylinder:'🥫 Hình trụ',torus:'🍩 Vòng xuyến',octa:'💎 Bát diện'},M3W={both:'tô màu + viền',solid:'chỉ tô màu',wire:'khung dây'},M3M={move:'di chuyển chuột là xoay',drag:'giữ chuột và kéo để xoay',look:'luôn hướng về con trỏ chuột'},AXES={x:'trục x',y:'trục y',z:'trục z'},M3I={n:'tự nhiên (kéo lên → mặt trước đi lên)',v:'đảo lên/xuống',h:'đảo trái/phải',vh:'đảo cả hai'};
 var FWS={burst:'💥 Nổ tròn',ring:'⭕ Vòng tròn',willow:'🌿 Liễu rủ',confetti:'🎉 Pháo giấy',star:'⭐ Hình ngôi sao',heart:'❤️ Hình trái tim',spiral:'🌀 Xoắn ốc',fountain:'⛲ Phun lên',sparkle:'✨ Lấp lánh'};
 var FWC={rand:'nhiều màu',red:'đỏ',gold:'vàng',green:'xanh lá',blue:'xanh dương',pink:'hồng',white:'trắng'};
 var D={
@@ -503,7 +515,7 @@ var D={
  m3dset:['s','#14b8a6',['🧊 Đặt góc xoay',['w','who',''],'x',I('x',20),'y',I('y',30),'z',I('z',0),'độ']],
  m3dturn:['s','#14b8a6',['🧊 Xoay thêm',['w','who',''],'x',I('x',0),'y',I('y',30),'z',I('z',0),'độ']],
  m3dauto:['s','#14b8a6',['🧊 Tự quay',['w','who',''],'mỗi giây x',I('x',0),'y',I('y',45),'z',I('z',0),'độ']],
- m3dmouse:['s','#14b8a6',['🖱 Xoay',['w','who',''],'theo chuột:',['m','sel','move',M3M],'độ nhạy',I('p',1)]],
+ m3dmouse:['s','#14b8a6',['🖱 Xoay',['w','who',''],'theo chuột:',['m','sel','move',M3M],'độ nhạy',I('p',1),'chiều xoay',['iv2','sel','n',M3I]]],
  m3dang:['r','#14b8a6',['Góc xoay',['m','sel','y',AXES],'của',['w','who','']]],
  mdx:['r',SN,['Chuột dịch chuyển ngang (px/khung)']], mdy:['r',SN,['Chuột dịch chuyển dọc (px/khung)']],
  mx:['r',SN,['Chuột x']], my:['r',SN,['Chuột y']], mdown:['b',SN,['Đang bấm chuột?']],
@@ -733,7 +745,7 @@ function draw(){
 function build(full){
   var json=(full?JSON.stringify(B,rl):JSON.stringify(B,rl).replace(/"data:[^"]{200,}"/g,'"data:…"')).replace(/</g,'\\u003c');
   var j2=(full?JSON.stringify(exs(),rl):JSON.stringify(exs(),rl).replace(/"data:[^"]{200,}"/g,'"data:…"')).replace(/</g,'\\u003c');
-  return '<!DOCTYPE html>\n<html lang="vi">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Dự án của tôi</title>\n<style>\nbody{margin:0;height:100vh;overflow:hidden;background:#111}\n#stage{width:100%;height:100%;position:relative;overflow:hidden}\n.obj{position:absolute;translate:-50% -50%;max-width:92%;font-family:system-ui,sans-serif;font-weight:800;text-align:center;line-height:1.15;pointer-events:none}.pg{position:absolute;inset:0;overflow:hidden}.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#222;padding:6px 12px;border-radius:14px;font:600 16px system-ui,sans-serif;max-width:40%;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;z-index:5}\n</style>\n</head>\n<body>\n<div id="stage"></div>\n<script>\nvar B='+json+';\nvar EXS='+j2+';\nvar SH='+JSON.stringify(SH)+';\n'+vecIn.toString()+'\n'+vecSVG.toString()+'\n'+wheelSVG.toString()+'\n'+mesh3d.toString()+'\n'+draw3d.toString()+'\n'+run.toString()+'\nrun(B,document.getElementById("stage"),null,false,0,EXS);\n<\/script>\n</body>\n</html>\n';
+  return '<!DOCTYPE html>\n<html lang="vi">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Dự án của tôi</title>\n<style>\nbody{margin:0;height:100vh;overflow:hidden;background:#111}\n#stage{width:100%;height:100%;position:relative;overflow:hidden}\n.obj{position:absolute;translate:-50% -50%;max-width:92%;font-family:system-ui,sans-serif;font-weight:800;text-align:center;line-height:1.15;pointer-events:none}.pg{position:absolute;inset:0;overflow:hidden}.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#222;padding:6px 12px;border-radius:14px;font:600 16px system-ui,sans-serif;max-width:40%;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;z-index:5}\n</style>\n</head>\n<body>\n<div id="stage"></div>\n<script>\nvar B='+json+';\nvar EXS='+j2+';\nvar SH='+JSON.stringify(SH)+';\n'+vecIn.toString()+'\n'+vecSVG.toString()+'\n'+wheelSVG.toString()+'\n'+m3h.toString()+'\nvar M3H=m3h();\n'+mesh3d.toString()+'\n'+draw3d.toString()+'\n'+run.toString()+'\nrun(B,document.getElementById("stage"),null,false,0,EXS);\n<\/script>\n</body>\n</html>\n';
 }
 var tm;function update(){fwDots();$('code').value=build();gen++;clearTimeout(tm);if($('live').checked)tm=setTimeout(()=>playPage(curPage,true),350)}
 function play(quiet,start){clearTimeout(tm);var my=++gen;run(B,$('stage'),()=>my==gen,quiet,start,exs())}
@@ -782,6 +794,16 @@ var o=(t,p,c,e)=>{var n=Object.assign({t:t},p);if(c)n.c=c;if(e)n.e=e;return n};
 $('run').onclick=()=>{curPage=0;nav();play()};
 $('clear').onclick=()=>{B=[];SX=[];CH={};tgt='stage';curPage=0;selArr=B;gen++;$('stage').innerHTML='';draw();update()};
 var SAMPLES={
+m3d1:()=>{B=[o('bg',{v:'#0f172a'}),o('title',{v:'Di chuyển chuột để xoay khối 3D',o:'Chữ'}),o('color',{w:'Chữ',v:'#ffffff'}),o('size',{w:'Chữ',v:26}),o('pos',{w:'Chữ',x:50,y:9}),
+  o('m3d',{v:'cube',k:'#38bdf8',s:240,wr:'both',o:'Khối'}),o('pos',{w:'Khối',x:50,y:56}),o('m3dset',{w:'Khối',x:20,y:30,z:0}),o('m3dmouse',{w:'Khối',m:'move',p:1})]},
+m3d2:()=>{B=[o('bg',{v:'#020617'}),o('title',{v:'Ba mô hình tự quay · giữ chuột và kéo để xoay quả cầu',o:'Chữ'}),o('color',{w:'Chữ',v:'#e2e8f0'}),o('size',{w:'Chữ',v:22}),o('pos',{w:'Chữ',x:50,y:8}),
+  o('m3d',{v:'cube',k:'#f43f5e',s:170,wr:'both',o:'Hộp'}),o('pos',{w:'Hộp',x:20,y:58}),o('m3dauto',{w:'Hộp',x:30,y:45,z:0}),
+  o('m3d',{v:'sphere',k:'#22c55e',s:200,wr:'wire',o:'Cầu'}),o('pos',{w:'Cầu',x:50,y:58}),o('m3dauto',{w:'Cầu',x:0,y:25,z:0}),o('m3dmouse',{w:'Cầu',m:'drag',p:1}),
+  o('m3d',{v:'pyramid',k:'#f59e0b',s:170,wr:'both',o:'Chóp'}),o('pos',{w:'Chóp',x:80,y:58}),o('m3dauto',{w:'Chóp',x:0,y:-60,z:15})]},
+m3d3:()=>{B=[o('bg',{v:'#1e1b4b'}),o('text',{v:'',o:'Góc'}),o('color',{w:'Góc',v:'#fde68a'}),o('pos',{w:'Góc',x:50,y:8}),
+  o('m3d',{v:'torus',k:'#ec4899',s:300,wr:'both',o:'Donut'}),o('pos',{w:'Donut',x:50,y:56}),o('m3dmouse',{w:'Donut',m:'look',p:1}),
+  o('forever',{},[o('settext',{w:'Góc',v:{t:'join',a:'Góc y = ',b:{t:'m3dang',m:'y',w:'Donut'}}})])]},
+
 wheel:()=>{B=[o('bg',{v:'#fef3c7'}),o('wheel',{g:['Kẹo','Sticker','Điểm +10','Hát một bài','Quay lại','Giải đặc biệt'],s:300,o:'Vòng'}),o('pos',{w:'Vòng',x:50,y:56}),
   o('text',{v:'Bấm vào vòng để quay, bấm lại để dừng',o:'Chữ'}),o('pos',{w:'Chữ',x:50,y:7}),o('set',{n:'quay',v:0}),
   o('click',{w:'Vòng'},[o('ifelse',{p:{t:'eq',a:{t:'var',n:'quay'},b:0}},[o('wspin',{w:'Vòng'}),o('set',{n:'quay',v:1}),o('settext',{w:'Chữ',v:'Đang quay...'})],[o('wstop',{w:'Vòng'}),o('set',{n:'quay',v:0}),o('settext',{w:'Chữ',v:{t:'join',a:'Kết quả: ',b:{t:'wres',w:'Vòng'}}})])])]},
