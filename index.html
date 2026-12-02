@@ -52,12 +52,28 @@ textarea{width:100%;height:150px;margin-top:8px;font:12px/1.4 ui-monospace,Menlo
 .blk.r,.blk.b{cursor:grab}
 .dragging,.dragging *{user-select:none!important;-webkit-user-select:none!important;cursor:grabbing!important}
 .resizing,.resizing *{user-select:none!important;-webkit-user-select:none!important}
+#tlb{position:relative;border:1px solid var(--bd);border-radius:10px;overflow:hidden;user-select:none;touch-action:none}
+#tlb .tr{display:flex;align-items:center;height:26px;border-top:1px solid var(--bd)}#tlb .tr:first-child{border-top:0}
+#tlb .tn{width:96px;flex:none;padding:0 6px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+#tlb .tr.on .tn{color:#7c4dff}#tlb .tk{position:relative;flex:1;height:100%;cursor:col-resize}
+#tlb .tk span{position:absolute;top:5px;font-size:10px;color:var(--mut);transform:translateX(-50%)}
+#tlb .kf{position:absolute;top:50%;width:10px;height:10px;background:#7c4dff;transform:translate(-50%,-50%) rotate(45deg);cursor:ew-resize}#tlb .kf.on{background:#f59e0b}
+#tlh{position:absolute;top:0;bottom:0;width:2px;background:#ef4444;pointer-events:none;z-index:2}
+#tlb .vb{position:absolute;top:3px;bottom:3px;background:rgba(124,77,255,.16);border:1px solid rgba(124,77,255,.45);border-radius:5px;pointer-events:none}
+#tlb .ve{position:absolute;top:0;bottom:0;width:7px;background:#7c4dff;opacity:.75;cursor:ew-resize;pointer-events:auto}
+#tlb .ve[data-e="0"]{left:-1px;border-radius:5px 0 0 5px}#tlb .ve[data-e="1"]{right:-1px;border-radius:0 5px 5px 0}
+#tlb .kf{z-index:1}
+#comps{max-height:140px;overflow:auto;display:flex;flex-direction:column;gap:3px;margin:4px 0 8px}
+.cp{display:flex;align-items:center;gap:6px;padding:3px 6px;border:1px solid var(--bd);border-radius:8px;background:var(--card);font-size:13px}
+.cp.on{border-color:#7c4dff;background:rgba(124,77,255,.13)}
+.cp span{flex:1;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cp button{padding:1px 8px;font-size:12px}
 </style>
 </head>
 <body>
 <header>
   <h1>🧩 Xưởng khối lệnh</h1>
-  <select id="sample" style="padding:7px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-weight:600"><option value="">✨ Tải mẫu…</option><option value="star">⭐ Game bắt sao</option><option value="card">🎂 Thiệp chúc mừng</option><option value="slides">📊 Thuyết trình</option><option value="quiz">❓ Quiz</option><option value="m3d1">🧊 3D: khối xoay theo chuột</option><option value="m3d2">🪐 3D: ba mô hình tự quay</option><option value="m3d3">🍩 3D: donut nhìn theo chuột</option><option value="wheel">🎡 Vòng quay may mắn</option><option value="esp">📶 Điều khiển ESP</option><option value="chars">🧑‍🤝‍🧑 Mỗi nhân vật một kịch bản</option><option value="ball">🏓 Bóng nảy &amp; vợt</option><option value="ship">🚀 Lái tàu bằng phím</option><option value="msg">💣 Phát tin &amp; khối tự tạo</option></select>
+  <select id="sample" style="padding:7px 10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-weight:600"><option value="">✨ Tải mẫu…</option><option value="star">⭐ Game bắt sao</option><option value="card">🎂 Thiệp chúc mừng</option><option value="slides">📊 Thuyết trình</option><option value="quiz">❓ Quiz</option><option value="m3d1">🧊 3D: khối xoay theo chuột</option><option value="m3d2">🪐 3D: ba mô hình tự quay</option><option value="m3d3">🍩 3D: donut nhìn theo chuột</option><option value="wheel">🎡 Vòng quay may mắn</option><option value="esp">📶 Điều khiển ESP</option><option value="chars">🧑‍🤝‍🧑 Mỗi nhân vật một kịch bản</option><option value="ball">🏓 Bóng nảy &amp; vợt</option><option value="ship">🚀 Lái tàu bằng phím</option><option value="msg">💣 Phát tin &amp; khối tự tạo</option><option value="tl1">⏱ Timeline: tên lửa bay (keyframe)</option><option value="tl2">🎬 Timeline: hiện/ẩn theo giây</option></select>
   <button class="alt" id="clear">🗑 Xóa hết</button>
   <label style="font-size:13px;display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" id="live" checked> ⚡ Tự cập nhật</label>
   <button id="run">▶ Chạy thử</button>
@@ -72,6 +88,12 @@ textarea{width:100%;height:150px;margin-top:8px;font:12px/1.4 ui-monospace,Menlo
     <label style="font-size:12px;display:flex;gap:4px;align-items:center;cursor:pointer;margin:-2px 0 6px;color:var(--mut)"><input type="checkbox" id="dragon" checked> ✋ Kéo thả &amp; chỉnh cỡ vật trên sân khấu (tắt khi muốn thử trò chơi bằng chuột)</label>
     <div id="stagewrap"><div id="stage"></div><div id="fwd" style="position:absolute;inset:0;pointer-events:none"></div></div>
     <div id="mon"></div>
+    <div id="tlwrap" style="display:none">
+    <h2 style="margin-top:10px">Timeline <small style="font-weight:400;text-transform:none">· kéo vạch đỏ để chọn thời điểm, kéo/chỉnh cỡ vật để ghi keyframe</small></h2>
+    <div id="tl"></div>
+    </div>
+    <h2 style="margin-top:10px">Thành phần <small style="font-weight:400;text-transform:none">· bấm tên để chọn trên sân khấu, nháy đúp để đổi tên, <b>{ }</b> để mở khối lệnh</small></h2>
+    <div id="comps"></div>
     <h2 style="margin-top:12px">Mã HTML tự động tạo</h2>
     <textarea id="code" readonly spellcheck="false"></textarea>
     <div class="row"><button class="alt" id="copy">📋 Sao chép mã</button></div>
@@ -186,7 +208,7 @@ async function run(B, st, alive, quiet, start, EXS){
     chgpos:(n,x)=>{var c=x.cur;if(!c)return;c.style.left=((parseFloat(c.style.left)||0)+(+ev(n.x,x)||0))+'%';c.style.top=((parseFloat(c.style.top)||0)+(+ev(n.y,x)||0))+'%'},
     move:async(n,x)=>{var c=x.cur;if(!c)return;var X=ev(n.x,x)+'%',Y=ev(n.y,x)+'%',a=c.animate([{left:c.style.left,top:c.style.top},{left:X,top:Y}],{duration:Math.max(.1,+ev(n.d,x)||1)*1000,easing:'ease-in-out',fill:'forwards'});await a.finished.catch(()=>{});c.style.left=X;c.style.top=Y;a.cancel()},
     anim:(n,x)=>{var c=x.cur;if(!c)return;if(c._wi&&n.v=='rainbow')return wRainbow(c,ev(n.d,x));return an(c,n.v=='rainbow'?rb(c):K[n.v],ev(n.d,x))},
-    wait:(n,x)=>sl(+ev(n.d,x)||0),
+    wait:(n,x)=>quiet?new Promise(()=>{}):sl(+ev(n.d,x)||0),      // xem trước tự động dừng tại lệnh Chờ; bấm ▶ Chạy thử mới bắt đầu tính giờ
     repeat:async(n,x)=>{for(var i=0,m=+ev(n.n,x)||0;i<m&&!dead(x);i++){await ex(n.c,x);await fr()}},
     forever:async(n,x)=>{while(!dead(x)&&alive()){await ex(n.c,x);await fr()}},
     if:async(n,x)=>{await ex(tr(ev(n.p,x))?n.c:(n.e||[]),x)},
@@ -529,7 +551,7 @@ var D={
 };
 var CATS=[['🎬 Sân khấu','page bg clear title text emoji img settext color size anim'],['🎨 Vẽ','shape vec'],['🔊 Âm thanh','sound stopsnd'],['🧭 Chuyển động','pos move chgpos dir turn step bounce'],['👁 Hiển thị','show hide opacity scale say delobj layer'],['🧩 Khối của tôi','defn call'],['🔁 Điều khiển','wait repeat forever rptil if ifelse until click key when_msg broadcast fork next goto stop'],['📦 Biến & danh sách','set chg ladd lclr ask var item len'],['🧮 Tính toán','add sub mul div mod rnd join round mathf gt lt eq contains lhas and or not'],['👆 Cảm biến','clk touch tedge mx my mdown keyp timer objx objy']];
 CATS.push(['👆 Chuột (di chuyển)','mdx mdy'],['➗ Toán nâng cao','mathf2 clamp rndf ge le ne'],['👯 Bản sao','clone clhat clstart clstop'],['🎆 Pháo hoa','firework'],['🔀 Hợp nhất hình','merge']);
-var EXT=[{id:'esp',name:'📶 ESP',desc:'Điều khiển bo mạch ESP8266/ESP32 qua Wi-Fi: kết nối bằng địa chỉ IP, đọc trang web của ESP, gửi và nhận tin nhắn, bấm vào nhân vật để bật hoặc tắt thiết bị.',cats:[['📶 ESP (điều khiển qua Wi-Fi)','espc espget espsend espbtn espws espon espr espres between jsonget espok espsent']]},{id:'wheel',name:'🎡 Vòng quay may mắn',desc:'Vẽ vòng quay chia đều theo danh sách bạn nhập, kèm khối quay vòng, ngừng vòng (dừng ở một ô ngẫu nhiên) và khối đọc kết quả.',cats:[['🎡 Vòng quay may mắn','wheel wspin wstop wres']]},{id:'m3d',name:'🧊 Mô hình 3D',desc:'Tạo mô hình 3D (khối lập phương, cầu, chóp, nón, trụ, donut, bát diện hoặc file .obj), xoay bằng khối hoặc theo chuyển động của chuột.',cats:[['🧊 Mô hình 3D','m3d m3dset m3dturn m3dauto m3dmouse m3dang']]}],extOn={};
+var EXT=[{id:'esp',name:'📶 ESP',desc:'Điều khiển bo mạch ESP8266/ESP32 qua Wi-Fi: kết nối bằng địa chỉ IP, đọc trang web của ESP, gửi và nhận tin nhắn, bấm vào nhân vật để bật hoặc tắt thiết bị.',cats:[['📶 ESP (điều khiển qua Wi-Fi)','espc espget espsend espbtn espws espon espr espres between jsonget espok espsent']]},{id:'wheel',name:'🎡 Vòng quay may mắn',desc:'Vẽ vòng quay chia đều theo danh sách bạn nhập, kèm khối quay vòng, ngừng vòng (dừng ở một ô ngẫu nhiên) và khối đọc kết quả.',cats:[['🎡 Vòng quay may mắn','wheel wspin wstop wres']]},{id:'m3d',name:'🧊 Mô hình 3D',desc:'Tạo mô hình 3D (khối lập phương, cầu, chóp, nón, trụ, donut, bát diện hoặc file .obj), xoay bằng khối hoặc theo chuyển động của chuột.',cats:[['🧊 Mô hình 3D','m3d m3dset m3dturn m3dauto m3dmouse m3dang']]},{id:'keepview',name:'🧷 Giữ khung nhìn khi chuyển kịch bản',desc:'Khi chuyển qua lại giữa 🎬 Sân khấu và từng nhân vật, nhớ riêng vị trí/độ phóng của bảng khối và trang đang xem cho từng nơi; tự đưa bảng về đầu nếu khối nằm ngoài tầm nhìn. Không đụng tới dữ liệu khối.',cats:[],onT:'✓ Đang bật · bấm để tắt',offT:'＋ Bật'},{id:'timeline',name:'⏱ Timeline & keyframe',desc:'Thanh thời gian kiểu phần mềm làm video: đầu phát, keyframe vị trí/kích thước/độ mờ theo từng vật có tên, mốc giây hiện/ẩn cho từng vật. Tắt thì thanh thời gian ẩn đi và ngừng ảnh hưởng tới sân khấu cũng như file xuất (dữ liệu keyframe vẫn được giữ).',cats:[],onT:'✓ Đang bật · bấm để tắt',offT:'＋ Bật'}],extOn={keepview:true};
 
 var $=id=>document.getElementById(id), B=[], selArr=B, selSlot=null, drag=null, gen=0;
 function mk(t){var n={t:t};D[t][2].forEach(p=>{if(typeof p!='string'){n[p[0]]=Array.isArray(p[2])?[]:p[2];if(p[1]=='nm')n[p[0]]=newName();if(p[1]=='wheel')n[p[0]]=['Giải nhất','Giải nhì','Giải ba','May mắn lần sau'];if(p[1]=='who')n[p[0]]=(t=='wspin'||t=='wstop'||t=='wres')?lastWheel():((p[0]=='w'&&tgt!='stage')?'':lastName(p[0]=='w2'?1:0));if(p[1]=='def')n[p[0]]=lastDef();if(p[1]=='dn')n[p[0]]='khối '+(defNames().length+1)}});if(D[t][0]=='c'){n.c=[];if(t=='ifelse')n.e=[]}return n}
@@ -543,7 +565,7 @@ function slot(n,p,pal){
   if(pal){w.innerHTML='<i class="ph">▢</i>';return w}
   if(p[1]=='dn'){var di=document.createElement('input');di.value=n[p[0]]||'';di.size=Math.max(6,di.value.length);di.onmousedown=ev=>ev.stopPropagation();di.onchange=()=>{var nv=di.value.trim(),old=n[p[0]];if(!nv||(defNames().includes(nv)&&nv!=old)){say('Tên trống hoặc đã được dùng.');di.value=old;return}walkAll(x=>{if(x.t=='call'&&x.n===old)x.n=nv});n[p[0]]=nv;draw();update()};w.appendChild(di);return w}
   if(p[1]=='def'){var sd=document.createElement('select'),dn=defNames(),o1=document.createElement('option');o1.value='';o1.textContent='(chọn khối)';sd.appendChild(o1);if(n[p[0]]&&!dn.includes(n[p[0]]))dn.push(n[p[0]]);dn.forEach(c=>{var op=document.createElement('option');op.value=c;op.textContent=c;sd.appendChild(op)});sd.value=n[p[0]]||'';sd.onchange=()=>{n[p[0]]=sd.value;update()};sd.onmousedown=ev=>ev.stopPropagation();w.appendChild(sd);return w}
-  if(p[1]=='nm'){var ni=document.createElement('input');ni.value=n[p[0]]||'';ni.size=Math.max(4,ni.value.length);ni.placeholder='tên';ni.onmousedown=ev=>ev.stopPropagation();ni.onchange=()=>{var nv=ni.value.trim(),old=n[p[0]];if(!nv||(chars().some(c=>c.o==nv)&&nv!=old)){say('Tên trống hoặc đã được dùng.');ni.value=old||'';return}if(old)walkAll(x=>{if(x.w===old)x.w=nv;if(x.w2===old)x.w2=nv});if(old&&CH[old]){CH[nv]=CH[old];delete CH[old]}if(tgt==old)tgt=nv;n[p[0]]=nv;draw();update()};w.appendChild(ni);return w}
+  if(p[1]=='nm'){var ni=document.createElement('input');ni.value=n[p[0]]||'';ni.size=Math.max(4,ni.value.length);ni.placeholder='tên';ni.onmousedown=ev=>ev.stopPropagation();ni.onchange=()=>{if(!renameTo(n,p[0],ni.value.trim()))ni.value=n[p[0]]||''};w.appendChild(ni);return w}
   if(p[1]=='who'){var se=document.createElement('select'),o0=document.createElement('option'),ns=chars().map(c=>c.o);o0.value='';o0.textContent='(vật vừa thêm)';se.appendChild(o0);if(n[p[0]]&&!ns.includes(n[p[0]]))ns.push(n[p[0]]);ns.forEach(c=>{var op=document.createElement('option');op.value=c;op.textContent=c;se.appendChild(op)});se.value=n[p[0]]||'';se.onchange=()=>{n[p[0]]=se.value;update()};se.onmousedown=ev=>ev.stopPropagation();w.appendChild(se);return w}
   if(p[1]=='obj'){var oi=document.createElement('input');oi.type='file';oi.accept='.obj';oi.style.display='none';var ob=document.createElement('button');ob.className='alt vb';ob.textContent=n.ot?'✔ '+(n.nm||'file .obj'):'📂 hoặc chọn file .obj';ob.onclick=()=>oi.click();oi.onchange=()=>{var fo=oi.files[0];if(!fo)return;if(fo.size>3e6){say('File .obj lớn quá (tối đa khoảng 3MB).');return}var rd=new FileReader();rd.onload=()=>{n.ot=rd.result;n.nm=fo.name;draw();update()};rd.readAsText(fo)};w.append(oi,ob);if(n.ot){var oc=document.createElement('b');oc.textContent=' ×';oc.style.cursor='pointer';oc.title='Bỏ file .obj';oc.onclick=ev=>{ev.stopPropagation();n.ot='';n.nm='';draw();update()};w.appendChild(oc)}return w}
   if(p[1]=='file'){var fi=document.createElement('input');fi.type='file';fi.accept=p[3];fi.style.display='none';var fb=document.createElement('button');fb.className='alt vb';fb.textContent=n.u?'✔ '+(n.nm||'đã chọn'):'📂 Chọn tệp…';fb.onclick=()=>fi.click();fi.onchange=()=>pick(n,fi.files[0],p[3]);w.append(fi,fb);return w}
@@ -670,16 +692,26 @@ function nav(){
   var add=(t,on,fn,tip)=>{var b=document.createElement('button');b.className='chip'+(on?' on':'');b.textContent=t;b.onclick=fn;if(tip)b.title=tip;el.appendChild(b)};
   var lab=t=>{var b=document.createElement('b');b.textContent=t;b.style.cssText='font-size:12px;color:var(--mut)';el.appendChild(b)};
   lab('Trang:');
-  for(let i=0;i<np;i++)add(i==0?'1':(i+1)+(pl[i-1].top?'':' ↳'),i==curPage,()=>{curPage=i;if(tgt!='stage'){tgt='stage';selArr=null;draw()}nav();flash(pageEl(i));playPage(i,true)},i>0&&!pl[i-1].top?'Trang lồng trong khối: sân khấu xem trước phần nội dung của riêng trang này':'');
-  add('＋ Trang',false,()=>{tgt='stage';B.push(mk('page'));curPage=np;draw();update();flash(pageEl(np))});
+  for(let i=0;i<np;i++)add(i==0?'1':(i+1)+(pl[i-1].top?'':' ↳'),i==curPage,()=>{if(tgt!='stage'){goTgt('stage',i);draw()}curPage=i;nav();flash(pageEl(i));playPage(i,true)},i>0&&!pl[i-1].top?'Trang lồng trong khối: sân khấu xem trước phần nội dung của riêng trang này':'');
+  add('＋ Trang',false,()=>{if(tgt!='stage')goTgt('stage',np);B.push(mk('page'));curPage=np;draw();update();flash(pageEl(np))});
   lab('Bảng trắng:');
-  add('🎬 Sân khấu',tgt=='stage',()=>{tgt='stage';selArr=null;draw()},'Kịch bản chính của dự án');
+  add('🎬 Sân khấu',tgt=='stage',()=>{var ch=goTgt('stage');draw();if(ch)playPage(curPage,true)},'Kịch bản chính của dự án');
   var cs=chars();if(!cs.length){var e=document.createElement('span');e.textContent='(chưa có nhân vật)';e.style.cssText='font-size:12px;color:var(--mut)';el.appendChild(e)}
-  cs.forEach(c=>add(ICON[c.t]+' '+c.o,tgt==c.o,()=>{tgt=c.o;selArr=null;curPage=c.pg;draw();playPage(c.pg,true)},'Mở kịch bản riêng của nhân vật này'));
+  cs.forEach(c=>add(ICON[c.t]+' '+c.o,tgt==c.o,()=>{goTgt(c.o,c.pg);draw();playPage(c.pg,true)},'Mở kịch bản riêng của nhân vật này'));
+  renderComps();
 }
 var tgt='stage',MP={x:30,y:30},SX=[],CH={},pan={x:0,y:0,z:1};
+var VS={},vfix=0;   // 🧷 VS[nơi sửa]={px,py,pz,pg}: vị trí-zoom bảng khối và trang đang xem, nhớ riêng cho 🎬 Sân khấu và từng nhân vật
+function goTgt(nt,pg){          // MỌI chỗ đổi tgt đều đi qua đây; trả về true nếu trang đang xem đổi (cần chạy lại sân khấu)
+  var was=curPage,keep=extOn.keepview;
+  if(keep)VS[tgt]={px:pan.x,py:pan.y,pz:pan.z,pg:curPage};
+  var v=keep&&VS[nt];tgt=nt;selArr=null;
+  if(keep){pan.x=v?v.px:0;pan.y=v?v.py:0;pan.z=v?v.pz:1;vfix=1}
+  if(pg!=null)curPage=pg;else if(v)curPage=v.pg;
+  return !!keep&&curPage!=was;
+}
 function exs(){var r={s:SX.map(t=>t.b),c:{}};for(var k in CH)r.c[k]=CH[k].map(t=>t.b);return r}
-function stacksOf(){if(tgt=='stage')return [{x:MP.x,y:MP.y,b:B,main:1}].concat(SX);if(!CH[tgt])CH[tgt]=[{x:30,y:30,b:[]}];return CH[tgt]}
+function stacksOf(){if(tgt=='stage')return [{x:MP.x,y:MP.y,b:B,main:1}].concat(SX);if(!CH[tgt]||!CH[tgt].length)CH[tgt]=[{x:30,y:30,b:[]}];return CH[tgt]}
 function inTree(a,t){return a===t||a.some(n=>(n.c&&inTree(n.c,t))||(n.e&&inTree(n.e,t)))}
 function applyPan(){var cv=$('cv'),sc=$('scr');if(cv)cv.style.transform='translate('+pan.x+'px,'+pan.y+'px) scale('+pan.z+')';sc.style.backgroundPosition=pan.x+'px '+pan.y+'px';sc.style.backgroundSize=(24*pan.z)+'px '+(24*pan.z)+'px'}
 function zoomAt(cx,cy,k){var r=$('scr').getBoundingClientRect(),px=cx-r.left,py=cy-r.top,nz=Math.min(2,Math.max(.3,pan.z*k)),k2=nz/pan.z;pan.x=px-(px-pan.x)*k2;pan.y=py-(py-pan.y)*k2;pan.z=nz;applyPan()}
@@ -737,22 +769,23 @@ function fwDots(){
     o.appendChild(d)}});
 }
 function draw(){
-  if(tgt!='stage'&&!chars().some(c=>c.o==tgt))tgt='stage';
+  if(tgt!='stage'&&!chars().some(c=>c.o==tgt))goTgt('stage');
   if(tgt=='stage')SX=SX.filter(t=>t.b.length||t.b===selArr);else if(CH[tgt])CH[tgt]=CH[tgt].filter(t=>t.b.length||t.b===selArr);
   var sc=$('scr');sc.innerHTML='';var cv=document.createElement('div');cv.id='cv';sc.appendChild(cv);
   var sts=stacksOf();if(!selArr||!sts.some(t=>inTree(t.b,selArr)))selArr=sts[0].b;
   sts.forEach(t=>{var w=document.createElement('div');w.className='sw';w.style.left=t.x+'px';w.style.top=t.y+'px';w.appendChild(stack(t.b));cv.appendChild(w)});
   var c0=chars().find(c=>c.o==tgt);$('wbt').textContent='Bảng trắng · đang sửa: '+(tgt=='stage'||!c0?'🎬 Sân khấu':ICON[c0.t]+' '+tgt);
   applyPan();nav();fwDots();
+  if(vfix){vfix=0;var rs_=sc.getBoundingClientRect();if(!cv.children.length||![].some.call(cv.children,w=>{var q=w.getBoundingClientRect();return q.right>rs_.left+20&&q.left<rs_.right-20&&q.bottom>rs_.top+20&&q.top<rs_.bottom-20})){pan.x=0;pan.y=0;pan.z=1;applyPan()}}
   var EXR={esp:/^esp/,wheel:/^(wheel|wspin|wstop|wres)$/,m3d:/^m3d/},ch_=0;walkAll(v=>{if(v.t)for(var id in EXR)if(!extOn[id]&&EXR[id].test(v.t)){extOn[id]=true;ch_=1}});if(ch_)buildPal();
 }
 
 function build(full){
   var json=(full?JSON.stringify(B,rl):JSON.stringify(B,rl).replace(/"data:[^"]{200,}"/g,'"data:…"')).replace(/</g,'\\u003c');
   var j2=(full?JSON.stringify(exs(),rl):JSON.stringify(exs(),rl).replace(/"data:[^"]{200,}"/g,'"data:…"')).replace(/</g,'\\u003c');
-  return '<!DOCTYPE html>\n<html lang="vi">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Dự án của tôi</title>\n<style>\nbody{margin:0;height:100vh;overflow:hidden;background:#111}\n#stage{width:100%;height:100%;position:relative;overflow:hidden}\n.obj{position:absolute;translate:-50% -50%;width:max-content;max-width:92%;font-family:system-ui,sans-serif;font-weight:800;text-align:center;line-height:1.15;pointer-events:none}.pg{position:absolute;inset:0;overflow:hidden}.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#222;padding:6px 12px;border-radius:14px;font:600 16px system-ui,sans-serif;max-width:40%;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;z-index:5}\n</style>\n</head>\n<body>\n<div id="stage"></div>\n<script>\nvar B='+json+';\nvar EXS='+j2+';\nvar SH='+JSON.stringify(SH)+';\n'+vecIn.toString()+'\n'+vecSVG.toString()+'\n'+wheelSVG.toString()+'\n'+m3h.toString()+'\nvar M3H=m3h();\n'+mesh3d.toString()+'\n'+draw3d.toString()+'\n'+run.toString()+'\nrun(B,document.getElementById("stage"),null,false,0,EXS);\n<\/script>\n</body>\n</html>\n';
+  return '<!DOCTYPE html>\n<html lang="vi">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Dự án của tôi</title>\n<style>\nbody{margin:0;height:100vh;overflow:hidden;background:#111}\n#stage{width:100%;height:100%;position:relative;overflow:hidden}\n.obj{position:absolute;translate:-50% -50%;width:max-content;max-width:92%;font-family:system-ui,sans-serif;font-weight:800;text-align:center;line-height:1.15;pointer-events:none}.pg{position:absolute;inset:0;overflow:hidden}.bub{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#222;padding:6px 12px;border-radius:14px;font:600 16px system-ui,sans-serif;max-width:40%;box-shadow:0 2px 8px rgba(0,0,0,.3);pointer-events:none;z-index:5}\n</style>\n</head>\n<body>\n<div id="stage"></div>\n<script>\nvar B='+json+';\nvar EXS='+j2+';\nvar SH='+JSON.stringify(SH)+';\n'+vecIn.toString()+'\n'+vecSVG.toString()+'\n'+wheelSVG.toString()+'\n'+m3h.toString()+'\nvar M3H=m3h();\n'+mesh3d.toString()+'\n'+draw3d.toString()+'\n'+run.toString()+'\nrun(B,document.getElementById("stage"),null,false,0,EXS);\n'+((extOn.timeline&&(Object.keys(TL.kf).length||Object.keys(TL.vr).length))?'var TL='+JSON.stringify({dur:TL.dur,kf:TL.kf,vr:TL.vr})+';\n'+tlApply.toString()+'\n(function(){var s=document.getElementById(\"stage\"),t0=performance.now();(function f(){tlApply(s,TL,Math.min(TL.dur,(performance.now()-t0)/1000));requestAnimationFrame(f)})()})();\n':'')+'<\/script>\n</body>\n</html>\n';
 }
-var tm;function update(){fwDots();$('code').value=build();gen++;clearTimeout(tm);if($('live').checked)tm=setTimeout(()=>playPage(curPage,true),350)}
+var tm;function update(){fwDots();$('code').value=build();tlDraw();gen++;clearTimeout(tm);if($('live').checked)tm=setTimeout(()=>playPage(curPage,true),350)}
 function play(quiet,start){clearTimeout(tm);var my=++gen;run(B,$('stage'),()=>my==gen,quiet,start,exs())}
 function say(t){$('msg').textContent=t;setTimeout(()=>$('msg').textContent='',4000);toast(t)}
 function toast(t){var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#241b3d;color:#fff;padding:10px 16px;border-radius:12px;font:600 14px system-ui,sans-serif;z-index:100;box-shadow:0 6px 24px rgba(0,0,0,.35);max-width:90vw';document.body.appendChild(d);setTimeout(()=>d.remove(),4500)}
@@ -790,15 +823,33 @@ $('extb').onclick=()=>openExt();
 function openExt(){
   var ov=document.createElement('div');ov.className='ov';document.body.appendChild(ov);
   var rd=()=>{ov.innerHTML='<div class="pd" style="width:min(94vw,460px)"><b>➕ Phần mở rộng</b><div style="color:var(--mut);font-size:12px;margin:4px 0 8px">Thêm các nhóm khối đặc biệt vào kho khối. Sau này sẽ có thêm nhiều phần mở rộng khác.</div><div id="exl"></div><div class="tb"><button id="exc">Đóng</button></div></div>';
-    EXT.forEach(e=>{var c=document.createElement('div');c.style.cssText='border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px';c.innerHTML='<b>'+e.name+'</b><div style="font-size:12px;color:var(--mut);margin:4px 0 8px">'+e.desc+'</div>';var b=document.createElement('button');b.className=extOn[e.id]?'alt':'';b.textContent=extOn[e.id]?'✓ Đã thêm · bấm để gỡ':'＋ Thêm vào kho khối';b.onclick=()=>{extOn[e.id]=!extOn[e.id];buildPal();rd()};c.appendChild(b);ov.querySelector('#exl').appendChild(c)});
+    EXT.forEach(e=>{var c=document.createElement('div');c.style.cssText='border:1px solid var(--bd);border-radius:12px;padding:10px;margin-bottom:8px';c.innerHTML='<b>'+e.name+'</b><div style="font-size:12px;color:var(--mut);margin:4px 0 8px">'+e.desc+'</div>';var b=document.createElement('button');b.className=extOn[e.id]?'alt':'';b.textContent=extOn[e.id]?(e.onT||'✓ Đã thêm · bấm để gỡ'):(e.offT||'＋ Thêm vào kho khối');b.onclick=()=>{extOn[e.id]=!extOn[e.id];buildPal();rd();if(e.id=='timeline')tlSync()};c.appendChild(b);ov.querySelector('#exl').appendChild(c)});
     ov.querySelector('#exc').onclick=()=>ov.remove()};
   rd();
 }
 
 var o=(t,p,c,e)=>{var n=Object.assign({t:t},p);if(c)n.c=c;if(e)n.e=e;return n};
 $('run').onclick=()=>{curPage=0;nav();play()};
-$('clear').onclick=()=>{B=[];SX=[];CH={};tgt='stage';curPage=0;selArr=B;gen++;$('stage').innerHTML='';draw();update()};
+$('clear').onclick=()=>{B=[];SX=[];CH={};VS={};tgt='stage';curPage=0;selArr=B;gen++;$('stage').innerHTML='';draw();update()};
 var SAMPLES={
+tl1:()=>{           // Mẫu Timeline 1: keyframe vị trí + kích thước + độ mờ
+  B=[o('bg',{v:'#0f172a'}),
+   o('title',{v:'Bấm ▶ ở Timeline để xem keyframe',o:'Chữ'}),o('color',{w:'Chữ',v:'#ffffff'}),o('size',{w:'Chữ',v:22}),o('pos',{w:'Chữ',x:50,y:8}),
+   o('emoji',{v:'⭐',o:'Sao'}),o('size',{w:'Sao',v:80}),o('pos',{w:'Sao',x:50,y:42}),
+   o('emoji',{v:'🚀',o:'Tên lửa'}),o('size',{w:'Tên lửa',v:70}),o('pos',{w:'Tên lửa',x:10,y:78})];
+  extOn.timeline=true;$('tlwrap').style.display='';TL.dur=6;TL.t=0;TL.play=false;TL.sel=null;TL.vr={};
+  TL.kf={'Tên lửa':[{t:0,x:10,y:78,s:1,o:1},{t:2,x:50,y:42,s:1.5,o:1},{t:4,x:88,y:62,s:1,o:1},{t:6,x:88,y:14,s:.6,o:.3}],
+         'Sao':[{t:0,x:50,y:42,s:.6,o:.25},{t:3,x:50,y:42,s:1.5,o:1},{t:6,x:50,y:42,s:.6,o:.25}]}},
+tl2:()=>{           // Mẫu Timeline 2: mốc giây hiện / ẩn của từng thành phần (thanh tím trên timeline) + keyframe vào/ra
+  B=[o('bg',{v:'#fdf2f8'}),
+   o('title',{v:'👋 Xin chào!',o:'Chào'}),o('color',{w:'Chào',v:'#be185d'}),o('size',{w:'Chào',v:56}),o('pos',{w:'Chào',x:50,y:45}),
+   o('title',{v:'🎉 Chúc mừng sinh nhật!',o:'Mừng'}),o('color',{w:'Mừng',v:'#7c3aed'}),o('size',{w:'Mừng',v:46}),o('pos',{w:'Mừng',x:50,y:55}),
+   o('title',{v:'⭐ Hẹn gặp lại',o:'Tạm biệt'}),o('color',{w:'Tạm biệt',v:'#0f766e'}),o('size',{w:'Tạm biệt',v:52}),o('pos',{w:'Tạm biệt',x:50,y:55})];
+  extOn.timeline=true;$('tlwrap').style.display='';TL.dur=7;TL.t=0;TL.play=false;TL.sel=null;
+  TL.vr={'Chào':[0,2.2],'Mừng':[2.2,4.5],'Tạm biệt':[4.5,0]};
+  TL.kf={'Chào':[{t:0,x:50,y:45,s:1,o:1},{t:2,x:50,y:35,s:1,o:0}],
+         'Mừng':[{t:2.2,x:50,y:55,s:.6,o:0},{t:3,x:50,y:45,s:1,o:1},{t:4.5,x:50,y:45,s:1.15,o:1}],
+         'Tạm biệt':[{t:4.5,x:50,y:55,s:.6,o:0},{t:5.5,x:50,y:45,s:1,o:1}]}},
 m3d1:()=>{B=[o('bg',{v:'#0f172a'}),o('title',{v:'Di chuyển chuột để xoay khối 3D',o:'Chữ'}),o('color',{w:'Chữ',v:'#ffffff'}),o('size',{w:'Chữ',v:26}),o('pos',{w:'Chữ',x:50,y:9}),
   o('m3d',{v:'cube',k:'#38bdf8',s:240,wr:'both',o:'Khối'}),o('pos',{w:'Khối',x:50,y:56}),o('m3dset',{w:'Khối',x:20,y:30,z:0}),o('m3dmouse',{w:'Khối',m:'move',p:1})]},
 m3d2:()=>{B=[o('bg',{v:'#020617'}),o('title',{v:'Ba mô hình tự quay · giữ chuột và kéo để xoay quả cầu',o:'Chữ'}),o('color',{w:'Chữ',v:'#e2e8f0'}),o('size',{w:'Chữ',v:22}),o('pos',{w:'Chữ',x:50,y:8}),
@@ -855,7 +906,7 @@ quiz:()=>{var q=(t,ok,sai)=>[o('ask',{q:t}),o('ifelse',{p:ok},[o('chg',{n:'đi�
 };
 var tx=(v,c,x,y)=>[o('text',{v:v}),o('color',{v:c}),o('pos',{x:x,y:y})];
 var ti=(v,c,x,y)=>[o('title',{v:v}),o('color',{v:c}),o('size',{v:40}),o('pos',{x:x,y:y})];
-$('sample').onchange=e=>{var f=SAMPLES[e.target.value];e.target.value='';if(f){SX=[];CH={};tgt='stage';f();selArr=B;curPage=0;draw();update();play()}};
+$('sample').onchange=e=>{var f=SAMPLES[e.target.value];e.target.value='';if(f){SX=[];CH={};VS={};TL.kf={};TL.vr={};TL.t=0;TL.play=false;TL.sel=null;tgt='stage';f();selArr=B;curPage=0;draw();update();play()}};
 $('copy').onclick=()=>{var ta=$('code');ta.select();(navigator.clipboard?navigator.clipboard.writeText(build(true)):Promise.reject()).then(()=>say('Đã sao chép!'),()=>{try{document.execCommand('copy');say('Đã sao chép!')}catch(e){say('Hãy bôi đen và sao chép thủ công nhé.')}})};
 $('dl').onclick=async()=>{
   if(!hasContent()){toast('Chưa có khối nào để tải. Hãy kéo vài khối vào bảng trắng trước nhé.');return}
@@ -869,6 +920,121 @@ $('dl').onclick=async()=>{
   if(window.claude&&!media.length){showCode(html);return}
   try{var a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:'text/html'}));a.download=name;document.body.appendChild(a);a.click();a.remove();toast(media.length?'Đã yêu cầu tải gói .zip (giải nén rồi mở du-an-cua-toi.html)':'Đã yêu cầu tải file du-an-cua-toi.html')}catch(e){if(!media.length)showCode(html);else toast('Trình duyệt không cho tải ở đây. Hãy mở bản tải về trên máy.')}
 };
+// ---- Bảng "Thành phần": mỗi vật có tên riêng; chọn theo tên, đổi tên, mở khối lệnh riêng theo tên ----
+function nodeOf(nm){var nd=null;walkAll(x=>{if(!nd&&x.t&&x.o===nm)nd=x});return nd}
+function openScript(nm){var c=chars().find(c=>c.o==nm);if(!c)return;goTgt(nm,c.pg);draw();playPage(c.pg,true);$('scr').scrollIntoView({block:'nearest',behavior:'smooth'})}
+// Đổi tên vật n[k] → nv, cập nhật mọi khối đang trỏ tới tên cũ và kịch bản riêng CH (logic lấy từ ô tên trong khối)
+function renameTo(n,k,nv){
+  var old=n[k];
+  if(!nv||(chars().some(c=>c.o==nv)&&nv!=old)){say('Tên trống hoặc đã được dùng.');return false}
+  if(old)walkAll(x=>{if(x.w===old)x.w=nv;if(x.w2===old)x.w2=nv});
+  if(old&&CH[old]){CH[nv]=CH[old];delete CH[old]}
+  if(VS[old]){VS[nv]=VS[old];delete VS[old]}if(tgt==old)tgt=nv;n[k]=nv;draw();update();return true;
+}
+function renderComps(force){
+  var el=$('comps');if(!el)return;
+  var cs=chars(),cur=window.selNow?selNow():'',multi=pageList().length>0,sig=JSON.stringify([cs.map(c=>[c.t,c.o,c.pg]),multi]);
+  // danh sách không đổi thì chỉ đổi màu hàng đang chọn (không vẽ lại, để nháy đúp đổi tên không bị mất)
+  if(!force&&el._sig===sig){[...el.children].forEach(r=>r.classList.toggle('on',r.dataset.n===cur));return}
+  el._sig=sig;el.innerHTML='';
+  if(!cs.length){el.innerHTML='<span style="font-size:12px;color:var(--mut)">(chưa có thành phần nào — thêm một vật từ kho khối)</span>';return}
+  cs.forEach(c=>{
+    var r=document.createElement('div');r.className='cp'+(c.o==cur?' on':'');r.dataset.n=c.o;
+    var nm=document.createElement('span');nm.textContent=ICON[c.t]+' '+c.o+(multi?'  · trang '+(c.pg+1):'');nm.title='Bấm: chọn trên sân khấu · nháy đúp: đổi tên';
+    nm.onclick=()=>pickObj(c.o);
+    nm.ondblclick=()=>{
+      var i=document.createElement('input');i.value=c.o;i.size=Math.max(6,c.o.length);r.replaceChild(i,nm);i.focus();i.select();
+      var done=0,fin=ok=>{if(done)return;done=1;var nd=ok&&i.value.trim()!==c.o&&nodeOf(c.o);if(!nd||!renameTo(nd,'o',i.value.trim()))renderComps(1)};
+      i.onkeydown=e=>{if(e.key=='Enter')fin(1);if(e.key=='Escape')fin(0)};i.onblur=()=>fin(1)};
+    var b=document.createElement('button');b.className='alt';b.textContent='{ }';b.title='Mở bảng khối lệnh riêng của “'+c.o+'”';b.onclick=()=>openScript(c.o);
+    r.appendChild(nm);r.appendChild(b);el.appendChild(r)});
+}
+// ---- Timeline + keyframe (phần 1) ----
+var TL={dur:10,t:0,kf:{},vr:{},play:false,auto:true,sel:null,t0:0};   // vr[tên vật]=[giây hiện, giây ẩn] (ẩn=0: không ẩn)   // kf[tên vật]=[{t,x,y,s,o}] (s=tỉ lệ, o=độ mờ)
+function tlApply(st,TL,t){      // áp keyframe + mốc hiện/ẩn lên mọi vật có tên ở trang đang hiện (nội suy tuyến tính); dùng chung cho file xuất
+  var L=[].filter.call(st.children,c=>c.classList.contains('pg')).pop();if(!L)return;
+  if(!document.getElementById('tlcss')){var s=document.createElement('style');s.id='tlcss';s.textContent='[data-tlh]{display:none!important}';document.head.appendChild(s)}
+  L.querySelectorAll('.obj').forEach(e=>{
+    var n=e._nd&&e._nd.o;if(!n)return;
+    var R=TL.vr&&TL.vr[n],h=!!R&&(t<R[0]||(R[1]>0&&t>R[1]));       // ngoài khoảng [hiện, ẩn] thì ẩn (không đụng tới khối Ẩn/Hiện)
+    if(h!==e.hasAttribute('data-tlh'))e.toggleAttribute('data-tlh',h);
+    var k=TL.kf[n];if(!k||!k.length)return;
+    e.getAnimations().forEach(a=>{var ks=a.effect&&a.effect.getKeyframes?a.effect.getKeyframes():[];if(ks.some(f=>('left' in f)||('top' in f)))a.cancel()});   // "Di chuyển" đang chạy không được giành left/top
+    var a=k[0],b=k[k.length-1];for(var i=0;i<k.length;i++){if(k[i].t<=t)a=k[i];if(k[i].t>=t){b=k[i];break}}
+    var f=b.t>a.t?Math.min(1,Math.max(0,(t-a.t)/(b.t-a.t))):0,m=p=>a[p]+(b[p]-a[p])*f;
+    e.style.left=m('x')+'%';e.style.top=m('y')+'%';e.style.scale=m('s');e.style.opacity=m('o');
+  });
+}
+function tlVr(n,a,b){           // chuẩn hoá mốc hiện/ẩn của vật n (b=0 hoặc ≥ thời lượng: không ẩn; a=0 và không ẩn: bỏ hẳn)
+  a=Math.max(0,Math.min(+a||0,TL.dur-.1));b=+b||0;if(b>0)b=Math.min(TL.dur,Math.max(b,a+.1));
+  if(a<=0&&(b<=0||b>=TL.dur))delete TL.vr[n];else TL.vr[n]=[Math.round(a*10)/10,b>=TL.dur?0:Math.round(b*10)/10];
+}
+function tlKey(el){             // ghi/cập nhật keyframe tại vạch đỏ từ trạng thái hiện tại của vật
+  var n=el._nd&&el._nd.o;if(!n)return;
+  var k=TL.kf[n]=TL.kf[n]||[],t=Math.round(TL.t*10)/10,f=k.find(q=>q.t==t);
+  var v={t:t,x:parseFloat(el.style.left)||0,y:parseFloat(el.style.top)||0,s:parseFloat(el.style.scale)||1,o:el.style.opacity===''?1:+el.style.opacity};
+  if(f)Object.assign(f,v);else k.push(v);k.sort((a,b)=>a.t-b.t);TL.sel={n:n,t:t};
+}
+function tlHead(){var h=$('tlh');if(h)h.style.left='calc(96px + (100% - 96px)*'+TL.t/TL.dur+')';var s=$('tlt');if(s)s.textContent=TL.t.toFixed(1)+'s'}
+function tlSync(){             // bật/tắt Timeline theo mục trong ➕ Phần mở rộng
+  var on=!!extOn.timeline;$('tlwrap').style.display=on?'':'none';
+  if(on)tlDraw();else{TL.play=false;[].forEach.call($('stage').querySelectorAll('[data-tlh]'),e=>e.removeAttribute('data-tlh'));update()}   // tắt: bỏ ẩn do mốc hiện/ẩn, chạy lại để vật về đúng theo khối lệnh
+}
+function tlDraw(){
+  if(!extOn.timeline)return;
+  var e2=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';'),ns=[...new Set(chars().map(c=>c.o))],sn=window.selNow?selNow():'',tk=[];
+  var vbar=n=>{var R=TL.vr[n]||[0,0],a=R[0],b=R[1]>0?R[1]:TL.dur,k=e2(n);return '<div class="vb" style="left:'+a/TL.dur*100+'%;width:'+(b-a)/TL.dur*100+'%"><i class="ve" data-n="'+k+'" data-e="0"></i><i class="ve" data-n="'+k+'" data-e="1"></i></div>'},vv=TL.vr[sn]||[0,0],dis=sn?'':' disabled';
+  for(var i=0,st=TL.dur>30?5:1;i<=TL.dur;i+=st)tk.push('<span style="left:'+i/TL.dur*100+'%">'+i+'</span>');
+  $('tl').innerHTML='<div class="row" style="margin:0 0 6px;align-items:center"><button class="alt" id="tlp">'+(TL.play?'⏸':'▶')+'</button><b id="tlt" style="min-width:48px"></b>'
+   +'<label style="font-size:12px">/ <input id="tld" type="number" min="1" max="600" value="'+TL.dur+'" style="width:56px"> giây</label>'
+   +'<button class="alt" id="tla">◆ Thêm keyframe</button><button class="alt" id="tlx">🗑 Xóa keyframe</button>'
+   +'<label style="font-size:12px;cursor:pointer"><input type="checkbox" id="tlk"'+(TL.auto?' checked':'')+'> 🔴 Tự ghi khi kéo</label>'
+   +'<label style="font-size:12px" title="Mốc giây vật xuất hiện / biến mất. Ẩn = 0: không ẩn. Hoặc kéo hai mép thanh tím trên hàng của vật.">👁 Hiện <input id="tlv0" type="number" min="0" step="0.1" value="'+vv[0]+'" style="width:52px"'+dis+'> ẩn <input id="tlv1" type="number" min="0" step="0.1" value="'+vv[1]+'" style="width:52px"'+dis+'> giây</label></div>'
+   +'<div id="tlb"><div class="tr"><b class="tn"></b><div class="tk" id="tlr">'+tk.join('')+'</div></div>'
+   +(ns.length?ns.map(n=>'<div class="tr'+(n==sn?' on':'')+'" data-n="'+e2(n)+'"><b class="tn" title="Bấm để chọn">'+e2(n)+'</b><div class="tk">'+vbar(n)
+     +(TL.kf[n]||[]).map(q=>'<i class="kf'+(TL.sel&&TL.sel.n==n&&TL.sel.t==q.t?' on':'')+'" data-n="'+e2(n)+'" data-t="'+q.t+'" style="left:'+q.t/TL.dur*100+'%"></i>').join('')+'</div></div>').join(''):'<div class="tr"><span class="tn" style="width:auto;color:var(--mut)">Chưa có vật nào có tên — thêm một thành phần để có hàng keyframe.</span></div>')
+   +'<div id="tlh"></div></div>';
+  tlHead();
+}
+(function(){
+  var tl=$('tl'),T2=x=>{var r=$('tlr').getBoundingClientRect();return Math.min(TL.dur,Math.max(0,(x-r.left)/r.width*TL.dur))},save=()=>{$('code').value=build()};
+  var drag=(mv,up)=>{var u=ev=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',u);up&&up(ev)};window.addEventListener('pointermove',mv);window.addEventListener('pointerup',u)};
+  tl.addEventListener('pointerdown',e=>{
+    var k=e.target.closest('.kf'),tn=e.target.closest('.tn'),tk=e.target.closest('.tk');
+    var ve=e.target.closest('.ve');
+    if(ve){                                                   // kéo mép thanh tím để đặt mốc hiện (trái) / ẩn (phải)
+      var n=ve.dataset.n,ed=+ve.dataset.e,R=TL.vr[n]||[0,0],bar=ve.parentNode;TL.play=false;
+      drag(ev=>{var v=Math.round(T2(ev.clientX)*10)/10;
+        if(ed==0)R[0]=Math.max(0,Math.min(v,(R[1]>0?R[1]:TL.dur)-.1));else R[1]=v>=TL.dur-.05?0:Math.max(v,R[0]+.1);
+        TL.vr[n]=R;TL.t=ed==0?R[0]:(R[1]>0?R[1]:TL.dur);bar.style.left=R[0]/TL.dur*100+'%';bar.style.width=((R[1]>0?R[1]:TL.dur)-R[0])/TL.dur*100+'%';tlHead()},
+        ()=>{tlVr(n,R[0],R[1]);tlDraw();save()});return}
+    if(tn&&tn.parentNode.dataset.n){window.pickObj(tn.parentNode.dataset.n);return}
+    if(k){                                                    // kéo hình thoi để dời thời điểm keyframe
+      var n=k.dataset.n,q=TL.kf[n].find(z=>z.t==+k.dataset.t);if(!q)return;TL.sel={n:n,t:q.t};TL.t=q.t;TL.play=false;
+      [].forEach.call(tl.querySelectorAll('.kf.on'),x=>x.classList.remove('on'));k.classList.add('on');tlHead();
+      drag(ev=>{q.t=Math.round(T2(ev.clientX)*10)/10;TL.sel.t=q.t;TL.t=q.t;k.style.left=q.t/TL.dur*100+'%';tlHead()},()=>{TL.kf[n].sort((a,b)=>a.t-b.t);tlDraw();save()});return}
+    if(tk){var mv=ev=>{TL.play=false;TL.t=T2(ev.clientX);tlHead()};mv(e);drag(mv)}           // kéo vạch đỏ
+  });
+  tl.addEventListener('click',e=>{
+    var i=e.target.id;
+    if(i=='tlp'){if(TL.play)TL.play=false;else{if(TL.t>=TL.dur)TL.t=0;TL.t0=performance.now()-TL.t*1000;TL.play=true}tlDraw()}
+    if(i=='tla'){var s=window.stSel&&window.stSel();if(!s||!s.el||!s.nd.o)return say('Chọn một vật có tên trên sân khấu trước (bấm vào vật hoặc bấm tên ở hàng timeline).');tlKey(s.el);tlDraw();save()}
+    if(i=='tlx'&&TL.sel){var k=TL.kf[TL.sel.n]||[];TL.kf[TL.sel.n]=k.filter(q=>q.t!=TL.sel.t);if(!TL.kf[TL.sel.n].length)delete TL.kf[TL.sel.n];TL.sel=null;tlDraw();save()}
+  });
+  tl.addEventListener('change',e=>{
+    if(e.target.id=='tld'){TL.dur=Math.min(600,Math.max(1,+e.target.value||10));TL.t=Math.min(TL.t,TL.dur);tlDraw();save()}
+    if(e.target.id=='tlk')TL.auto=e.target.checked;
+    if((e.target.id=='tlv0'||e.target.id=='tlv1')&&window.selNow&&selNow()){      // chỉ cập nhật thanh tím + ô nhập, không vẽ lại để Tab sang ô kế tiếp không mất con trỏ
+      var n=selNow();tlVr(n,$('tlv0').value,$('tlv1').value);var R=TL.vr[n]||[0,0],row=[].find.call(tl.querySelectorAll('.tr[data-n]'),r=>r.dataset.n==n),bar=row&&row.querySelector('.vb');
+      $('tlv0').value=R[0];$('tlv1').value=R[1];if(bar){bar.style.left=R[0]/TL.dur*100+'%';bar.style.width=((R[1]>0?R[1]:TL.dur)-R[0])/TL.dur*100+'%'}save()}
+  });
+  (function f(){              // mỗi khung hình, ngay trước khi vẽ: chạy đồng hồ timeline và áp keyframe → luôn thắng lệnh khác ở khung đó nên không chớp giật (tạm dừng khi đang kéo/chỉnh cỡ)
+    if(!extOn.timeline){requestAnimationFrame(f);return}                // Timeline đang tắt trong Phần mở rộng: không làm gì
+    if(TL.play){TL.t=Math.min(TL.dur,(performance.now()-TL.t0)/1000);if(TL.t>=TL.dur){TL.play=false;tlDraw()}}
+    var w=$('stagewrap');if(!w.classList.contains('dragging')&&!w.classList.contains('resizing')&&(Object.keys(TL.kf).length||Object.keys(TL.vr).length))tlApply($('stage'),TL,TL.t);
+    tlHead();requestAnimationFrame(f);
+  })();
+})();
 // ---- Kéo thả vật & chỉnh cỡ bằng dấu chấm điều khiển trên sân khấu (chỉ có ở trình soạn thảo, không vào file xuất) ----
 function isMaker(t){return !!D[t]&&D[t][2].some(p=>typeof p!='string'&&p[1]=='nm')}
 function locNode(nd){
@@ -898,6 +1064,12 @@ function savePos(nd,X,Y){return savePart(nd,'pos',{x:X,y:Y})}
   var tip=box('position:absolute;left:6px;top:6px;z-index:20;display:none;background:rgba(36,27,61,.92);color:#fff;font:600 12px system-ui,sans-serif;padding:3px 9px;border-radius:8px;pointer-events:none');
   var fr=box('position:absolute;display:none;z-index:15;border:1px dashed #7c4dff;box-sizing:border-box;pointer-events:none');   // khung chọn (không nhận chuột)
   wrap.appendChild(fr);wrap.appendChild(tip);
+  // thẻ tên + nút { } gắn trên khung chọn: luôn mở được bảng khối lệnh của vật theo tên
+  var pill=box('position:absolute;left:-1px;display:flex;pointer-events:auto;white-space:nowrap;font:600 12px system-ui,sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.25);border-radius:7px');
+  var pn=box('background:#7c4dff;color:#fff;padding:3px 8px;border-radius:7px 0 0 7px;max-width:150px;overflow:hidden;text-overflow:ellipsis');
+  var pc=box('background:#fff;color:#5b34d6;padding:3px 8px;border-radius:0 7px 7px 0;cursor:pointer');pc.textContent='{ }';pc.title='Mở bảng khối lệnh của vật này';
+  pill.className='sb';pill.appendChild(pn);pill.appendChild(pc);fr.appendChild(pill);
+  pill.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(e.target===pc&&sel&&sel.nd&&sel.nd.o)openScript(sel.nd.o)});
   var layer=()=>[...st.children].filter(c=>c.classList.contains('pg')).pop();
   var visible=el=>el.isConnected&&el.style.visibility!='hidden'&&el.style.opacity!=='0';
   // tìm vật nằm trên cùng dưới con trỏ (vật mặc định pointer-events:none nên phải tự dò theo khung)
@@ -909,17 +1081,27 @@ function savePos(nd,X,Y){return savePart(nd,'pos',{x:X,y:Y})}
       var r=el.getBoundingClientRect();if(cx<r.left||cx>r.right||cy<r.top||cy>r.bottom)return;
       var z=(+el.style.zIndex||0)*1e4+i;if(z>=bz){bz=z;best=el}});
     return best};
-  var findEl=nd=>{var L=layer();return (L&&[...L.querySelectorAll('.obj')].find(e=>e._nd===nd&&visible(e)))||null};
+  var findEl=nd=>{var L=layer();return (L&&[...L.querySelectorAll('.obj')].find(e=>e._nd===nd&&e.isConnected))||null};
   // đặt khung chọn đè lên vật đang chọn (tự bám theo cả khi vật được kịch bản di chuyển hay chạy lại)
   var sync=()=>{
     if(!chk.checked||!sel){fr.style.display='none';return}
     if(!sel.el||!sel.el.isConnected)sel.el=findEl(sel.nd);
-    var el=sel.el;if(!el||!visible(el)){fr.style.display='none';return}
-    var r=el.getBoundingClientRect(),w=wrap.getBoundingClientRect();
+    var el=sel.el;if(!el||!el.isConnected){fr.style.display='none';return}    // vật đang ẩn (khối Ẩn) vẫn chọn được để thêm/xóa keyframe
+    var r=el.getBoundingClientRect(),w=wrap.getBoundingClientRect();if(!r.width&&!r.height){fr.style.display='none';return}
     fr.style.display='block';fr.style.left=(r.left-w.left-wrap.clientLeft)+'px';fr.style.top=(r.top-w.top-wrap.clientTop)+'px';fr.style.width=r.width+'px';fr.style.height=r.height+'px';
+    var nd=sel.nd,nmv=nd.o||'(chưa đặt tên)';if(pn.textContent!==nmv)pn.textContent=nmv;pc.style.display=nd.o?'':'none';pill.style.top=(r.top-w.top-wrap.clientTop)<28?'calc(100% + 4px)':'-26px';
   };
   var loop=()=>{sync();raf=sel?requestAnimationFrame(loop):0};
-  var select=el=>{sel=el?{el:el,nd:el._nd}:null;if(sel&&!raf)raf=requestAnimationFrame(loop);sync()};
+  var select=(el,nd)=>{sel=el?{el:el,nd:el._nd}:(nd?{el:null,nd:nd}:null);if(sel&&!raf)raf=requestAnimationFrame(loop);sync();renderComps();tlDraw()};
+  window.selNow=()=>sel&&sel.nd&&sel.nd.o||'';window.stSel=()=>sel;
+  // chọn vật theo tên từ bảng Thành phần (nếu vật chưa hiện trên sân khấu thì mở đúng trang rồi tự hiện khung khi vật xuất hiện)
+  var busy=0;
+  window.pickObj=nm=>{
+    var c=chars().find(c=>c.o==nm),nd=nodeOf(nm);if(!c||!nd)return;
+    if(!chk.checked){chk.checked=true;chk.onchange()}
+    var el=findEl(nd);select(el,nd);
+    if(!el&&!busy){busy=1;setTimeout(()=>busy=0,700);curPage=c.pg;nav();playPage(c.pg,true)}
+  };
   chk.onchange=()=>{wrap.style.touchAction=chk.checked?'none':'';if(!chk.checked)select(null)};chk.onchange();
   // ---- tiện ích dùng chung cho kéo và chỉnh cỡ ----
   var follow=el=>{if(el._b&&el._b.isConnected){var rr=el.getBoundingClientRect(),ll=el.parentNode.getBoundingClientRect();el._b.style.left=(rr.left+rr.width/2-ll.left)+'px';el._b.style.top=(rr.top-ll.top-10)+'px'}};
@@ -952,7 +1134,7 @@ function savePos(nd,X,Y){return savePart(nd,'pos',{x:X,y:Y})}
       ev.stopPropagation();off();if(!on)return;
       wrap.classList.remove('resizing');tip.style.display='none';if(rs)rs();
       if(ev.type=='pointercancel'||!el.isConnected){el.style.left=orig.l;el.style.top=orig.t;el.style.scale=orig.s;sync();return}
-      if(savePart(nd,'pos',{x:X,y:Y})&&savePart(nd,'scale',{v:S})){draw();update()}else say('Không tìm thấy khối tạo ra vật này nên chưa lưu được kích thước.');
+      if(savePart(nd,'pos',{x:X,y:Y})&&savePart(nd,'scale',{v:S})){if(extOn.timeline&&TL.auto)tlKey(el);draw();update()}else say('Không tìm thấy khối tạo ra vật này nên chưa lưu được kích thước.');
     };
     window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
   };
@@ -963,11 +1145,11 @@ function savePos(nd,X,Y){return savePart(nd,'pos',{x:X,y:Y})}
     d.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();grow(e,h[1],h[2])});
   });
   // ---- kéo THÂN vật để di chuyển: kích thước luôn giữ nguyên ----
-  wrap.addEventListener('pointermove',e=>{if(e.pointerType!='mouse'||e.buttons||wrap.classList.contains('dragging')||wrap.classList.contains('resizing'))return;if(e.target.closest&&e.target.closest('.rh'))return;wrap.style.cursor=(chk.checked&&hit(e.clientX,e.clientY))?'grab':''});
+  wrap.addEventListener('pointermove',e=>{if(e.pointerType!='mouse'||e.buttons||wrap.classList.contains('dragging')||wrap.classList.contains('resizing'))return;if(e.target.closest&&e.target.closest('.rh,.sb'))return;wrap.style.cursor=(chk.checked&&hit(e.clientX,e.clientY))?'grab':''});
   wrap.addEventListener('pointerleave',()=>{wrap.style.cursor=''});
   wrap.addEventListener('pointerdown',e=>{
     if(!chk.checked||e.button!==0||!e.isPrimary)return;
-    if(e.target.closest&&e.target.closest('.rh,#fwd,input,button,select,textarea'))return;   // dấu chấm/nút/ô nhập: không phải thân vật
+    if(e.target.closest&&e.target.closest('.rh,.sb,#fwd,input,button,select,textarea'))return;   // dấu chấm/nút/ô nhập: không phải thân vật
     var el=hit(e.clientX,e.clientY);
     if(!el){select(null);return}                         // bấm vào chỗ trống: bỏ chọn
     select(el);
@@ -979,12 +1161,11 @@ function savePos(nd,X,Y){return savePart(nd,'pos',{x:X,y:Y})}
         on=true;halt(el);rs=freeze(el);                              // giữ nguyên bề rộng/kích thước suốt lúc kéo
         var b=el.getBoundingClientRect(),ax=r.left+(parseFloat(el.style.left)||0)/100*r.width,ay=r.top+(parseFloat(el.style.top)||0)/100*r.height;
         ofx=r.left+a0x/100*r.width-sx;ofy=r.top+a0y/100*r.height-sy;       // độ lệch giữa tay và vật tính từ lúc nhấn chuột
-        mnx=ax-b.left;mxx=r.width-(b.right-ax);if(mnx>mxx)mnx=mxx=r.width/2;       // giữ cả khung vật nằm trong sân khấu
-        mny=ay-b.top;mxy=r.height-(b.bottom-ay);if(mny>mxy)mny=mxy=r.height/2;
+        // kéo tự do: không kẹp biên, vật có thể ra ngoài khung sân khấu
         wrap.classList.add('dragging');tip.style.display='block';
       }
       ev.preventDefault();
-      var px=Math.min(Math.max(ev.clientX+ofx-r.left,mnx),mxx),py=Math.min(Math.max(ev.clientY+ofy-r.top,mny),mxy);
+      var px=ev.clientX+ofx-r.left,py=ev.clientY+ofy-r.top;
       X=Math.round(px/r.width*1000)/10;Y=Math.round(py/r.height*1000)/10;     // quy đổi px → % của sân khấu (1 chữ số thập phân)
       el.style.left=X+'%';el.style.top=Y+'%';
       follow(el);sync();
@@ -995,7 +1176,7 @@ function savePos(nd,X,Y){return savePart(nd,'pos',{x:X,y:Y})}
       off();if(!on)return;
       wrap.classList.remove('dragging');tip.style.display='none';if(rs)rs();
       if(ev.type=='pointercancel'||!el.isConnected){el.style.left=orig.l;el.style.top=orig.t;sync();return}
-      if(savePos(nd,X,Y)){draw();update()}else say('Không tìm thấy khối tạo ra vật này nên chưa lưu được vị trí.');
+      if(savePos(nd,X,Y)){if(extOn.timeline&&TL.auto)tlKey(el);draw();update()}else say('Không tìm thấy khối tạo ra vật này nên chưa lưu được vị trí.');
     };
     window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
   },true);   // pha capture: đọc vị trí trước khi khối "Khi bấm vào" kịp chạy; không chặn sự kiện của ai
