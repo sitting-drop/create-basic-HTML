@@ -136,10 +136,30 @@ async function run(B, st, alive, quiet, start, EXS){
       if(s.vx||s.vy||s.vz){s.R=H.mul(H.mul(H.rot(2,s.vz*dt),H.mul(H.rot(1,s.vy*dt),H.rot(0,s.vx*dt))),s.R);s.dirty=1}
       if(s.mouse){var k=s.mouse.k;
         if(s.mouse.m=='look'){var ox=parseFloat(o.style.left)||50,oy=parseFloat(o.style.top)||50,Rt=H.mul(H.rot(0,(my-oy)*1.2*k),H.rot(1,(mx-ox)*1.2*k));s.R=H.orth(s.R.map((rw,i)=>rw.map((v,j)=>v+(Rt[i][j]-v)*.2)));s.dirty=1}
-        else if((s.mouse.m=='move'||md)&&(lastdx||lastdy)){var iv=s.mouse.iv||'n',sv=iv.indexOf('v')>=0?-1:1,sh=iv.indexOf('h')>=0?-1:1;s.R=H.mul(H.mul(H.rot(0,lastdy*.5*k*sv),H.rot(1,lastdx*.5*k*sh)),s.R);s.dirty=1}}
+        else if(s.mouse.m=='move'&&(lastdx||lastdy)){var iv=s.mouse.iv||'n',sv=iv.indexOf('v')>=0?-1:1,sh=iv.indexOf('h')>=0?-1:1;s.R=H.mul(H.mul(H.rot(0,lastdy*.5*k*sv),H.rot(1,lastdx*.5*k*sh)),s.R);s.dirty=1}}
       if(s.dirty){s.R=H.orth(s.R);draw3d(s);s.dirty=0}});
     requestAnimationFrame(fr3)};requestAnimationFrame(fr3)};
   r3loop();
+  // ---- "Giữ chuột và kéo để xoay": mỗi mô hình 3D độc lập — chỉ vật bị bấm giữ (activeDragModel) mới xoay, không dùng cờ md toàn sân khấu ----
+  var activeDragModel=null,activeDragEl=null,adx=0,ady=0;
+  var pickDrag=e=>{                                   // chọn ĐÚNG MỘT mô hình dưới con trỏ lúc pointerdown (chỉ để chọn, không xoay gì)
+    var t=e.target&&e.target.closest?e.target.closest('.obj'):null;
+    if(t&&t._3&&t._3.mouse&&t._3.mouse.m=='drag')return t;                        // bấm đúng trên mô hình/canvas
+    var best=null,bz=-1e9;r3.forEach((o,i)=>{var s=o._3;if(!s||!s.mouse||s.mouse.m!='drag'||!o.isConnected)return;   // mô hình không nhận chuột (pointer-events:none): dò theo khung, lấy cái nằm trên cùng
+      var q=o.getBoundingClientRect();if(e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom)return;var z=(+o.style.zIndex||0)*1e4+i;if(z>=bz){bz=z;best=o}});
+    return best};
+  var dragDown=e=>{if(e.pointerType=='mouse'&&e.button!==0)return;var o=pickDrag(e);if(!o)return;activeDragEl=o;activeDragModel=o._3;adx=e.clientX;ady=e.clientY};    // snapshot mới mỗi lần bấm
+  var dragMove=e=>{
+    if(!activeDragModel)return;                                                   // không có mô hình nào đang được giữ chuột → thoát ngay
+    if(!alive()||!activeDragEl.isConnected||(e.pointerType=='mouse'&&e.buttons===0)){activeDragModel=activeDragEl=null;return}   // chuột đã nhả mà không có pointerup / sân khấu đã chạy lại
+    var s=activeDragModel,H=M3H,k=s.mouse?s.mouse.k:1,iv=(s.mouse&&s.mouse.iv)||'n',sv=iv.indexOf('v')>=0?-1:1,sh=iv.indexOf('h')>=0?-1:1,ddx=e.clientX-adx,ddy=e.clientY-ady;
+    adx=e.clientX;ady=e.clientY;
+    s.R=H.orth(H.mul(H.mul(H.rot(0,ddy*.5*k*sv),H.rot(1,ddx*.5*k*sh)),s.R));draw3d(s);        // CHỈ cập nhật R và vẽ lại cho đúng mô hình này
+  };
+  var dragUp=()=>{activeDragModel=null;activeDragEl=null};                          // chốt: bỏ mô hình đang giữ
+  if(st._m3d){var q_=st._m3d;st.removeEventListener('pointerdown',q_.dn);document.removeEventListener('pointermove',q_.mv);document.removeEventListener('pointerup',q_.up);document.removeEventListener('pointercancel',q_.up);window.removeEventListener('blur',q_.up)}   // dọn trình nghe của lần chạy trước (tránh xoay nhân đôi sau khi chạy lại)
+  st._m3d={dn:dragDown,mv:dragMove,up:dragUp};
+  st.addEventListener('pointerdown',dragDown);document.addEventListener('pointermove',dragMove);document.addEventListener('pointerup',dragUp);document.addEventListener('pointercancel',dragUp);window.addEventListener('blur',dragUp);
   var MF1={abs:Math.abs,sqrt:q=>Math.sqrt(Math.abs(q)),cbrt:Math.cbrt,round:Math.round,floor:Math.floor,ceil:Math.ceil,trunc:Math.trunc,sign:Math.sign,sin:q=>Math.sin(q*Math.PI/180),cos:q=>Math.cos(q*Math.PI/180),tan:q=>Math.tan(q*Math.PI/180),asin:q=>Math.asin(q)*180/Math.PI,acos:q=>Math.acos(q)*180/Math.PI,atan:q=>Math.atan(q)*180/Math.PI,ln:Math.log,log:Math.log10,log2:Math.log2,exp:Math.exp,pow10:q=>Math.pow(10,q),deg2rad:q=>q*Math.PI/180,rad2deg:q=>q*180/Math.PI};
   var wApply=c=>{var q=c.querySelector('.wr');if(q)q.style.transform='rotate('+c._ws.a+'deg)'};
   var hex2hsl=h=>{if(!/^#[0-9a-f]{6}$/i.test(h))return[0,0,50];var r=parseInt(h.slice(1,3),16)/255,g=parseInt(h.slice(3,5),16)/255,b=parseInt(h.slice(5,7),16)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2,d=mx-mn,s=d?d/(1-Math.abs(2*l-1)):0,hh=0;if(d){hh=mx==r?((g-b)/d)%6:mx==g?(b-r)/d+2:(r-g)/d+4;hh*=60;if(hh<0)hh+=360}return[hh,Math.round(s*100),Math.round(l*100)]};
@@ -229,11 +249,12 @@ async function run(B, st, alive, quiet, start, EXS){
     show:(n,x)=>{if(x.cur)x.cur.style.visibility=''},
     hide:(n,x)=>{if(x.cur)x.cur.style.visibility='hidden'},
     opacity:(n,x)=>{if(x.cur)x.cur.style.opacity=(+ev(n.v,x)||0)/100},
-    scale:(n,x)=>{if(x.cur)x.cur.style.scale=(+ev(n.v,x)||0)/100},
+    scale:(n,x)=>{var e=x.cur;if(e){e._su=(+ev(n.v,x)||0)/100;e.style.scale=(e._su*(e._sx||1))+' '+(e._su*(e._sy||1))}},      // kích thước ĐỀU (nhân với kéo dãn nếu có)
+    stretch:(n,x)=>{var e=x.cur;if(e&&!e._3){e._sx=Math.max(.01,(+ev(n.x,x)||0)/100);e._sy=Math.max(.01,(+ev(n.y,x)||0)/100);var u=e._su==null?1:e._su;e.style.scale=(u*e._sx)+' '+(u*e._sy)}},      // kéo dãn / nén theo từng chiều
     say:async(n,x)=>{var c=x.cur;if(!c)return;if(c._b)c._b.remove();var b=document.createElement('div');b.className='bub';b.textContent=ev(n.v,x);var r=c.getBoundingClientRect(),l=x.L.getBoundingClientRect();b.style.left=(r.left+r.width/2-l.left)+'px';b.style.top=(r.top-l.top-10)+'px';x.L.appendChild(b);c._b=b;var t=+ev(n.d,x)||0;if(t>0){await sl(t);b.remove();if(c._b===b)c._b=null}},
     delobj:(n,x)=>{var c=x.cur;if(!c)return;c.remove();if(c._b)c._b.remove();for(var k in x.O)if(x.O[k]===c)delete x.O[k]},
     broadcast:(n,x)=>{var m=String(ev(n.m,x));hk.slice().forEach(h=>{if(h.m!=null&&h.m==m&&!dead(h.x))ex(h.c,h.x)})},
-    clone:(n,x)=>{var c=x.cur;if(!c)return;var q=c.cloneNode(true);q._d=c._d;q._b=null;q._sh=c._sh;q._vg=c._vg;q._src=c._src||n.w||'';(c.parentNode||x.L).appendChild(q);x._nw=q;cl.forEach(h=>{if(h.w===''||h.w===q._src){var y=Object.create(x.root);y.cur=q;y.myep=x.root.ep;x.root.hold=1;ex(h.c,y)}})},
+    clone:(n,x)=>{var c=x.cur;if(!c)return;var q=c.cloneNode(true);q._d=c._d;q._b=null;q._sh=c._sh;q._vg=c._vg;q._su=c._su;q._sx=c._sx;q._sy=c._sy;q._src=c._src||n.w||'';(c.parentNode||x.L).appendChild(q);x._nw=q;cl.forEach(h=>{if(h.w===''||h.w===q._src){var y=Object.create(x.root);y.cur=q;y.myep=x.root.ep;x.root.hold=1;ex(h.c,y)}})},
     clhat:(n,x)=>{x.root.hold=1;if(!cl.some(h=>h.nd===n))cl.push({nd:n,w:n.w||'',c:n.c})},
     clstart:(n,x)=>{var c=x.cur;if(!c)return;var iv=setInterval(()=>{if(dead(x)||!alive()||!c.isConnected){clearInterval(iv);return}var y=Object.create(x);y.cur=c;S.clone({t:'clone',w:n.w},y)},Math.max(80,(+ev(n.d,x)||1)*1000));spw.push({c:c,iv:iv})},
     clstop:(n,x)=>{var c=x.cur;spw=spw.filter(q=>{if(!n.w||q.c===c){clearInterval(q.iv);return false}return true})},
@@ -293,11 +314,17 @@ async function run(B, st, alive, quiet, start, EXS){
       [a,b].forEach(q=>{q.e.remove();for(var k in x.O)if(x.O[k]===q.e)delete x.O[k]});
       made.forEach((o,i)=>{if(i>0){var nn=nm+' '+(i+1);x.O[nn]=o;o._src=nn}});x._nw=made[0]},
     m3d:(n,x)=>{var sz=+ev(n.s,x)||200,o=document.createElement('div'),cv=document.createElement('canvas'),dpr=Math.min(2,window.devicePixelRatio||1);cv.width=cv.height=Math.round(sz*dpr);cv.style.cssText='display:block;width:'+sz+'px;height:'+sz+'px';o.appendChild(cv);
-      var s={m:mesh3d(n.v||'cube',n.ot),R:M3H.euler(20,30,0),vx:0,vy:0,vz:0,col:String(ev(n.k,x)),wr:n.wr||'both',cv:cv,mouse:null,dirty:0};o._3=s;place(o,x);r3.push(o);draw3d(s)},
+      var s={m:mesh3d(n.v||'cube',n.ot),R:M3H.euler(20,30,0),vx:0,vy:0,vz:0,col:String(ev(n.k,x)),wr:n.wr||'both',sx:1,sy:1,sz:1,cv:cv,mouse:null,dirty:0};o._3=s;place(o,x);r3.push(o);draw3d(s)},
+    m3dstretch:(n,x)=>{var s=x.cur&&x.cur._3;if(s){s.sx=Math.max(.05,(+ev(n.x,x)||0)/100);s.sy=Math.max(.05,(+ev(n.y,x)||0)/100);s.sz=Math.max(.05,(+ev(n.z,x)||0)/100);draw3d(s)}},      // tỉ lệ 3 trục cục bộ (100% = gốc)
     m3dset:(n,x)=>{var s=x.cur&&x.cur._3;if(s){s.R=M3H.euler(+ev(n.x,x)||0,+ev(n.y,x)||0,+ev(n.z,x)||0);s.dirty=1}},
     m3dturn:(n,x)=>{var s=x.cur&&x.cur._3;if(s){var H=M3H;s.R=H.mul(H.mul(H.rot(2,+ev(n.z,x)||0),H.mul(H.rot(1,+ev(n.y,x)||0),H.rot(0,+ev(n.x,x)||0))),s.R);s.dirty=1}},
     m3dauto:(n,x)=>{var s=x.cur&&x.cur._3;if(s){s.vx=+ev(n.x,x)||0;s.vy=+ev(n.y,x)||0;s.vz=+ev(n.z,x)||0}},
     m3dmouse:(n,x)=>{var s=x.cur&&x.cur._3;if(s)s.mouse={m:n.m||'move',k:+ev(n.p,x)||1,iv:n.iv2||'n'}},
+    m3dcol:(n,x)=>{var s=x.cur&&x.cur._3;if(s){s.col=String(ev(n.k,x));draw3d(s)}},
+    m3dsize:(n,x)=>{var s=x.cur&&x.cur._3;if(s){var sz=Math.max(20,Math.min(2000,+ev(n.s,x)||200)),dpr=Math.min(2,window.devicePixelRatio||1);s.cv.width=s.cv.height=Math.round(sz*dpr);s.cv.style.width=s.cv.style.height=sz+'px';draw3d(s)}},
+    m3dwire:(n,x)=>{var s=x.cur&&x.cur._3;if(s){s.wr=n.wr||'both';draw3d(s)}},
+    m3dshape:(n,x)=>{var s=x.cur&&x.cur._3;if(s){s.m=mesh3d(n.v||'cube');draw3d(s)}},      // giữ nguyên góc xoay s.R
+    m3dreset:(n,x)=>{var s=x.cur&&x.cur._3;if(s){s.R=n.v=='z'?M3H.euler(0,0,0):M3H.euler(20,30,0);if(n.st=='y')s.vx=s.vy=s.vz=0;draw3d(s)}},
     next:(n,x)=>x.go(),
     set:(n,x)=>{V[String(ev(n.n,x)).trim()]=ev(n.v,x)},
     chg:(n,x)=>{var k=String(ev(n.n,x)).trim();V[k]=(+V[k]||0)+(+ev(n.v,x)||0)},
@@ -408,8 +435,10 @@ function draw3d(s){
   var cv=s.cv,g=cv.getContext('2d'),W=cv.width,m=s.m,R=s.R||M3H.euler(s.rx||0,s.ry||0,s.rz||0);
   if(!g)return;g.clearRect(0,0,W,W);
   var rgb=[76,151,255];try{g.fillStyle='#000';g.fillStyle=s.col||'#4c97ff';var h=String(g.fillStyle),mm;if(h.charAt(0)=='#'){if(h.length==4)h='#'+h[1]+h[1]+h[2]+h[2]+h[3]+h[3];rgb=[parseInt(h.substr(1,2),16),parseInt(h.substr(3,2),16),parseInt(h.substr(5,2),16)]}else if(mm=h.match(/[\d.]+/g))rgb=[+mm[0],+mm[1],+mm[2]]}catch(e){}
-  var P=m.v.map(function(p){return[R[0][0]*p[0]+R[0][1]*p[1]+R[0][2]*p[2],R[1][0]*p[0]+R[1][1]*p[1]+R[1][2]*p[2],R[2][0]*p[0]+R[2][1]*p[1]+R[2][2]*p[2]]});
-  var D=3.2,sc=W*.5/1.35,Q=P.map(function(p){var f=D/(D-p[2]);return[W/2+p[0]*sc*f,W/2-p[1]*sc*f]}),fl=[];
+  var kx=s.sx==null?1:s.sx,ky=s.sy==null?1:s.sy,kz=s.sz==null?1:s.sz,K=1/Math.max(1,kx,ky,kz);      // tỉ lệ 3 trục CỤC BỘ của mô hình (canvas vẫn vuông); K: co khung hình lại vừa canvas khi dãn dài
+  var P=m.v.map(function(p){var a=p[0]*kx,b=p[1]*ky,c=p[2]*kz;                                          // BƯỚC 1: nhân tỉ lệ cục bộ vào đỉnh gốc
+    return[R[0][0]*a+R[0][1]*b+R[0][2]*c,R[1][0]*a+R[1][1]*b+R[1][2]*c,R[2][0]*a+R[2][1]*b+R[2][2]*c]});   // BƯỚC 2: rồi mới xoay bằng R
+  var D=3.2,sc=W*.5/1.35*K,Q=P.map(function(p){var f=D/(D-p[2]);return[W/2+p[0]*sc*f,W/2-p[1]*sc*f]}),fl=[];
   m.f.forEach(function(fc){
     var a=P[fc[0]],b=P[fc[1]],c=P[fc[2]],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,mx=0,my=0,mz=0;
     fc.forEach(function(k){mx+=P[k][0];my+=P[k][1];mz+=P[k][2]});mx/=fc.length;my/=fc.length;mz/=fc.length;
@@ -440,6 +469,7 @@ var I=(k,v)=>[k,'in',v];
 var CLKM={once:'chờ bấm 1 lần rồi chạy tiếp',every:'mỗi lần bấm (chạy nền)'},KEYM={once:'chờ nhấn 1 lần rồi chạy tiếp',every:'mỗi lần nhấn (chạy nền)'};
 var ESPM={text:'chữ thuần (bỏ mã HTML)',raw:'nguyên văn (cả mã HTML)',json:'giá trị JSON theo khóa'};
 var MGOPS={uni:'1. Union (Hợp)',xor:'2. Combine (Kết hợp)',frg:'3. Fragment (Chia mảnh)',int:'4. Intersect (Giao)',sub:'5. Subtract (Trừ)'};
+var M3R={d:'góc mặc định (20, 30, 0)',z:'thẳng mặt (0, 0, 0)'},M3S={n:'giữ nguyên tự quay',y:'dừng tự quay'};
 var M3D={cube:'🧊 Khối lập phương',sphere:'⚽ Hình cầu',pyramid:'🔺 Hình chóp',cone:'🍦 Hình nón',cylinder:'🥫 Hình trụ',torus:'🍩 Vòng xuyến',octa:'💎 Bát diện'},M3W={both:'tô màu + viền',solid:'chỉ tô màu',wire:'khung dây'},M3M={move:'di chuyển chuột là xoay',drag:'giữ chuột và kéo để xoay',look:'luôn hướng về con trỏ chuột'},AXES={x:'trục x',y:'trục y',z:'trục z'},M3I={n:'tự nhiên (kéo lên → mặt trước đi lên)',v:'đảo lên/xuống',h:'đảo trái/phải',vh:'đảo cả hai'};
 var FWS={burst:'💥 Nổ tròn',ring:'⭕ Vòng tròn',willow:'🌿 Liễu rủ',confetti:'🎉 Pháo giấy',star:'⭐ Hình ngôi sao',heart:'❤️ Hình trái tim',spiral:'🌀 Xoắn ốc',fountain:'⛲ Phun lên',sparkle:'✨ Lấp lánh'};
 var FWC={rand:'nhiều màu',red:'đỏ',gold:'vàng',green:'xanh lá',blue:'xanh dương',pink:'hồng',white:'trắng'};
@@ -497,6 +527,7 @@ var D={
  hide:['s',P,['Ẩn',['w','who','']]],
  opacity:['s',P,['Độ mờ',['w','who',''],'=',I('v',100),'%']],
  scale:['s',P,['Kích thước',['w','who',''],'=',I('v',100),'%']],
+ stretch:['s',P,['Kéo dãn',['w','who',''],'ngang',I('x',100),'% · dọc',I('y',100),'%']],
  say:['s',P,['Nói',['w','who',''],I('v','Xin chào!'),'trong',I('d',2),'giây']],
  delobj:['s',P,['Xóa',['w','who','']]],
  broadcast:['s',C,['Phát tin',I('m','bắt đầu')]],
@@ -543,15 +574,21 @@ var D={
  m3dturn:['s','#14b8a6',['🧊 Xoay thêm',['w','who',''],'x',I('x',0),'y',I('y',30),'z',I('z',0),'độ']],
  m3dauto:['s','#14b8a6',['🧊 Tự quay',['w','who',''],'mỗi giây x',I('x',0),'y',I('y',45),'z',I('z',0),'độ']],
  m3dmouse:['s','#14b8a6',['🖱 Xoay',['w','who',''],'theo chuột:',['m','sel','move',M3M],'độ nhạy',I('p',1),'chiều xoay',['iv2','sel','n',M3I]]],
+ m3dstretch:['s','#14b8a6',['🧊 Kéo dãn trục',['w','who',''],'X',I('x',100),'% Y',I('y',100),'% Z',I('z',100),'%']],
+ m3dcol:['s','#14b8a6',['🧊 Đổi màu',['w','who',''],'màu',['k','color','#4c97ff']]],
+ m3dsize:['s','#14b8a6',['🧊 Đổi cỡ',['w','who',''],'cỡ',I('s',200),'px']],
+ m3dwire:['s','#14b8a6',['🧊 Đổi kiểu hiển thị',['w','who',''],['wr','sel','both',M3W]]],
+ m3dshape:['s','#14b8a6',['🧊 Đổi hình dạng',['w','who',''],['v','sel','cube',M3D]]],
+ m3dreset:['s','#14b8a6',['🧊 Đặt lại góc xoay',['w','who',''],['v','sel','d',M3R],['st','sel','n',M3S]]],
  m3dang:['r','#14b8a6',['Góc xoay',['m','sel','y',AXES],'của',['w','who','']]],
  mdx:['r',SN,['Chuột dịch chuyển ngang (px/khung)']], mdy:['r',SN,['Chuột dịch chuyển dọc (px/khung)']],
  mx:['r',SN,['Chuột x']], my:['r',SN,['Chuột y']], mdown:['b',SN,['Đang bấm chuột?']],
  keyp:['b',SN,['Phím',I('k','a'),'đang nhấn?']], timer:['r',SN,['Đồng hồ (giây)']],
  objx:['r',SN,['x của',['w','who','']]], objy:['r',SN,['y của',['w','who','']]]
 };
-var CATS=[['🎬 Sân khấu','page bg clear title text emoji img settext color size anim'],['🎨 Vẽ','shape vec'],['🔊 Âm thanh','sound stopsnd'],['🧭 Chuyển động','pos move chgpos dir turn step bounce'],['👁 Hiển thị','show hide opacity scale say delobj layer'],['🧩 Khối của tôi','defn call'],['🔁 Điều khiển','wait repeat forever rptil if ifelse until click key when_msg broadcast fork next goto stop'],['📦 Biến & danh sách','set chg ladd lclr ask var item len'],['🧮 Tính toán','add sub mul div mod rnd join round mathf gt lt eq contains lhas and or not'],['👆 Cảm biến','clk touch tedge mx my mdown keyp timer objx objy']];
+var CATS=[['🎬 Sân khấu','page bg clear title text emoji img settext color size anim'],['🎨 Vẽ','shape vec'],['🔊 Âm thanh','sound stopsnd'],['🧭 Chuyển động','pos move chgpos dir turn step bounce'],['👁 Hiển thị','show hide opacity scale stretch say delobj layer'],['🧩 Khối của tôi','defn call'],['🔁 Điều khiển','wait repeat forever rptil if ifelse until click key when_msg broadcast fork next goto stop'],['📦 Biến & danh sách','set chg ladd lclr ask var item len'],['🧮 Tính toán','add sub mul div mod rnd join round mathf gt lt eq contains lhas and or not'],['👆 Cảm biến','clk touch tedge mx my mdown keyp timer objx objy']];
 CATS.push(['👆 Chuột (di chuyển)','mdx mdy'],['➗ Toán nâng cao','mathf2 clamp rndf ge le ne'],['👯 Bản sao','clone clhat clstart clstop'],['🎆 Pháo hoa','firework'],['🔀 Hợp nhất hình','merge']);
-var EXT=[{id:'esp',name:'📶 ESP',desc:'Điều khiển bo mạch ESP8266/ESP32 qua Wi-Fi: kết nối bằng địa chỉ IP, đọc trang web của ESP, gửi và nhận tin nhắn, bấm vào nhân vật để bật hoặc tắt thiết bị.',cats:[['📶 ESP (điều khiển qua Wi-Fi)','espc espget espsend espbtn espws espon espr espres between jsonget espok espsent']]},{id:'wheel',name:'🎡 Vòng quay may mắn',desc:'Vẽ vòng quay chia đều theo danh sách bạn nhập, kèm khối quay vòng, ngừng vòng (dừng ở một ô ngẫu nhiên) và khối đọc kết quả.',cats:[['🎡 Vòng quay may mắn','wheel wspin wstop wres']]},{id:'m3d',name:'🧊 Mô hình 3D',desc:'Tạo mô hình 3D (khối lập phương, cầu, chóp, nón, trụ, donut, bát diện hoặc file .obj), xoay bằng khối hoặc theo chuyển động của chuột.',cats:[['🧊 Mô hình 3D','m3d m3dset m3dturn m3dauto m3dmouse m3dang']]},{id:'keepview',name:'🧷 Giữ khung nhìn khi chuyển kịch bản',desc:'Khi chuyển qua lại giữa 🎬 Sân khấu và từng nhân vật, nhớ riêng vị trí/độ phóng của bảng khối và trang đang xem cho từng nơi; tự đưa bảng về đầu nếu khối nằm ngoài tầm nhìn. Không đụng tới dữ liệu khối.',cats:[],onT:'✓ Đang bật · bấm để tắt',offT:'＋ Bật'},{id:'timeline',name:'⏱ Timeline & keyframe',desc:'Thanh thời gian kiểu phần mềm làm video: đầu phát, keyframe vị trí/kích thước/độ mờ theo từng vật có tên, mốc giây hiện/ẩn cho từng vật. Tắt thì thanh thời gian ẩn đi và ngừng ảnh hưởng tới sân khấu cũng như file xuất (dữ liệu keyframe vẫn được giữ).',cats:[],onT:'✓ Đang bật · bấm để tắt',offT:'＋ Bật'}],extOn={keepview:true};
+var EXT=[{id:'esp',name:'📶 ESP',desc:'Điều khiển bo mạch ESP8266/ESP32 qua Wi-Fi: kết nối bằng địa chỉ IP, đọc trang web của ESP, gửi và nhận tin nhắn, bấm vào nhân vật để bật hoặc tắt thiết bị.',cats:[['📶 ESP (điều khiển qua Wi-Fi)','espc espget espsend espbtn espws espon espr espres between jsonget espok espsent']]},{id:'wheel',name:'🎡 Vòng quay may mắn',desc:'Vẽ vòng quay chia đều theo danh sách bạn nhập, kèm khối quay vòng, ngừng vòng (dừng ở một ô ngẫu nhiên) và khối đọc kết quả.',cats:[['🎡 Vòng quay may mắn','wheel wspin wstop wres']]},{id:'m3d',name:'🧊 Mô hình 3D',desc:'Tạo mô hình 3D (khối lập phương, cầu, chóp, nón, trụ, donut, bát diện hoặc file .obj), xoay bằng khối hoặc theo chuyển động của chuột.',cats:[['🧊 Mô hình 3D','m3d m3dset m3dturn m3dauto m3dmouse m3dstretch m3dcol m3dsize m3dwire m3dshape m3dreset m3dang']]},{id:'keepview',name:'🧷 Giữ khung nhìn khi chuyển kịch bản',desc:'Khi chuyển qua lại giữa 🎬 Sân khấu và từng nhân vật, nhớ riêng vị trí/độ phóng của bảng khối và trang đang xem cho từng nơi; tự đưa bảng về đầu nếu khối nằm ngoài tầm nhìn. Không đụng tới dữ liệu khối.',cats:[],onT:'✓ Đang bật · bấm để tắt',offT:'＋ Bật'},{id:'timeline',name:'⏱ Timeline & keyframe',desc:'Thanh thời gian kiểu phần mềm làm video: đầu phát, keyframe vị trí/kích thước/độ mờ theo từng vật có tên, mốc giây hiện/ẩn cho từng vật. Tắt thì thanh thời gian ẩn đi và ngừng ảnh hưởng tới sân khấu cũng như file xuất (dữ liệu keyframe vẫn được giữ).',cats:[],onT:'✓ Đang bật · bấm để tắt',offT:'＋ Bật'}],extOn={keepview:true};
 
 var $=id=>document.getElementById(id), B=[], selArr=B, selSlot=null, drag=null, gen=0;
 function mk(t){var n={t:t};D[t][2].forEach(p=>{if(typeof p!='string'){n[p[0]]=Array.isArray(p[2])?[]:p[2];if(p[1]=='nm')n[p[0]]=newName();if(p[1]=='wheel')n[p[0]]=['Giải nhất','Giải nhì','Giải ba','May mắn lần sau'];if(p[1]=='who')n[p[0]]=(t=='wspin'||t=='wstop'||t=='wres')?lastWheel():((p[0]=='w'&&tgt!='stage')?'':lastName(p[0]=='w2'?1:0));if(p[1]=='def')n[p[0]]=lastDef();if(p[1]=='dn')n[p[0]]='khối '+(defNames().length+1)}});if(D[t][0]=='c'){n.c=[];if(t=='ifelse')n.e=[]}return n}
@@ -962,7 +999,7 @@ function tlApply(st,TL,t){      // áp keyframe + mốc hiện/ẩn lên mọi v
     e.getAnimations().forEach(a=>{var ks=a.effect&&a.effect.getKeyframes?a.effect.getKeyframes():[];if(ks.some(f=>('left' in f)||('top' in f)))a.cancel()});   // "Di chuyển" đang chạy không được giành left/top
     var a=k[0],b=k[k.length-1];for(var i=0;i<k.length;i++){if(k[i].t<=t)a=k[i];if(k[i].t>=t){b=k[i];break}}
     var f=b.t>a.t?Math.min(1,Math.max(0,(t-a.t)/(b.t-a.t))):0,m=p=>a[p]+(b[p]-a[p])*f;
-    e.style.left=m('x')+'%';e.style.top=m('y')+'%';e.style.scale=m('s');e.style.opacity=m('o');
+    e.style.left=m('x')+'%';e.style.top=m('y')+'%';e._su=m('s');e.style.scale=(e._su*(e._sx||1))+' '+(e._su*(e._sy||1));e.style.opacity=m('o');
   });
 }
 function tlVr(n,a,b){           // chuẩn hoá mốc hiện/ẩn của vật n (b=0 hoặc ≥ thời lượng: không ẩn; a=0 và không ẩn: bỏ hẳn)
@@ -972,7 +1009,7 @@ function tlVr(n,a,b){           // chuẩn hoá mốc hiện/ẩn của vật n 
 function tlKey(el){             // ghi/cập nhật keyframe tại vạch đỏ từ trạng thái hiện tại của vật
   var n=el._nd&&el._nd.o;if(!n)return;
   var k=TL.kf[n]=TL.kf[n]||[],t=Math.round(TL.t*10)/10,f=k.find(q=>q.t==t);
-  var v={t:t,x:parseFloat(el.style.left)||0,y:parseFloat(el.style.top)||0,s:parseFloat(el.style.scale)||1,o:el.style.opacity===''?1:+el.style.opacity};
+  var v={t:t,x:parseFloat(el.style.left)||0,y:parseFloat(el.style.top)||0,s:el._su!=null?el._su:(parseFloat(el.style.scale)||1)/(el._sx||1),o:el.style.opacity===''?1:+el.style.opacity};
   if(f)Object.assign(f,v);else k.push(v);k.sort((a,b)=>a.t-b.t);TL.sel={n:n,t:t};
 }
 function tlHead(){var h=$('tlh');if(h)h.style.left='calc(96px + (100% - 96px)*'+TL.t/TL.dur+')';var s=$('tlt');if(s)s.textContent=TL.t.toFixed(1)+'s'}
@@ -1090,6 +1127,7 @@ function savePos(nd,X,Y){return savePart(nd,'pos',{x:X,y:Y})}
     var r=el.getBoundingClientRect(),w=wrap.getBoundingClientRect();if(!r.width&&!r.height){fr.style.display='none';return}
     fr.style.display='block';fr.style.left=(r.left-w.left-wrap.clientLeft)+'px';fr.style.top=(r.top-w.top-wrap.clientTop)+'px';fr.style.width=r.width+'px';fr.style.height=r.height+'px';
     var nd=sel.nd,nmv=nd.o||'(chưa đặt tên)';if(pn.textContent!==nmv)pn.textContent=nmv;pc.style.display=nd.o?'':'none';pill.style.top=(r.top-w.top-wrap.clientTop)<28?'calc(100% + 4px)':'-26px';
+    sync3(r,w,el);
   };
   var loop=()=>{sync();raf=sel?requestAnimationFrame(loop):0};
   var select=(el,nd)=>{sel=el?{el:el,nd:el._nd}:(nd?{el:null,nd:nd}:null);if(sel&&!raf)raf=requestAnimationFrame(loop);sync();renderComps();tlDraw()};
@@ -1110,33 +1148,78 @@ function savePos(nd,X,Y){return savePart(nd,'pos',{x:X,y:Y})}
   // CỐ ĐỊNH bề rộng bố cục: vật nằm tuyệt đối nên bề rộng tự co theo khoảng trống bên phải "left" → chữ bị xuống dòng, kích thước đổi khi kéo
   var freeze=el=>{var w0=el.style.width;el.style.width=getComputedStyle(el).width;return()=>{el.style.width=w0}};
   // ---- 8 dấu chấm chỉnh cỡ (giống khung chọn của Paint) ----
+  // ---- MỘT thao tác kéo tại một thời điểm: thao tác cũ còn sót (mất pointerup) bị chốt trước khi bắt đầu thao tác mới ----
+  var gest=null;
+  var track=(e,mv,up)=>{
+    if(gest)gest({type:'pointerup',stopPropagation(){}});                              // thao tác trước chưa kết thúc → chốt nó, không để chạy chồng
+    var pid=e.pointerId,done=false;
+    var m=ev=>{if(ev.pointerId!==pid)return;if(ev.pointerType=='mouse'&&ev.buttons===0){end(ev);return}mv(ev)};   // chuột đã nhả ngoài cửa sổ mà không có pointerup → coi như đã thả
+    var mu=ev=>{if(ev.pointerId===pid)end(ev)};
+    var end=ev=>{
+      if(done)return;done=true;
+      window.removeEventListener('pointermove',m);window.removeEventListener('pointerup',mu);window.removeEventListener('pointercancel',mu);window.removeEventListener('blur',lost);
+      if(gest===end)gest=null;
+      try{up(ev)}finally{wrap.classList.remove('dragging','resizing');tip.style.display='none';sync()}     // reset sạch trạng thái kéo + khớp lại khung chọn với vật thật
+    };
+    var lost=()=>end({type:'pointercancel',stopPropagation(){}});
+    window.addEventListener('pointermove',m);window.addEventListener('pointerup',mu);window.addEventListener('pointercancel',mu);window.addEventListener('blur',lost);gest=end;
+  };
+  var cur=()=>{if(sel&&(!sel.el||!sel.el.isConnected))sel.el=findEl(sel.nd);return sel&&sel.el&&sel.el.isConnected?sel.el:null};   // vật hiện tại (tìm lại nếu sân khấu vừa chạy lại)
+  var stretch3=(e,el,hx,hy)=>{        // MÔ HÌNH 3D: kéo cạnh = kéo dãn trục CỤC BỘ (s.sx/s.sy/s.sz); canvas luôn vuông, không bóp khung 2D
+    var nd=sel.nd,s=el._3,H=M3H,R=s.R||H.euler(s.rx||0,s.ry||0,s.rz||0),px0=e.clientX,py0=e.clientY,b=el.getBoundingClientRect();    // snapshot MỚI: chuột, ma trận xoay, khung
+    var ul=Math.hypot(hx,hy)||1,ux=hx/ul,uy=hy/ul,best=-1,k=0;
+    [0,1,2].forEach(i=>{var d=Math.abs(R[0][i]*ux-R[1][i]*uy);if(d>best){best=d;k=i}});     // chiếu 3 trục cục bộ (cột của R; y màn hình hướng xuống nên đảo dấu R[1][i]) lên hướng kéo → chọn trục trùng nhất
+    var key=['sx','sy','sz'][k],nm='XYZ'[k],vals=[s.sx==null?1:s.sx,s.sy==null?1:s.sy,s.sz==null?1:s.sz],v0=vals[k],half=((hy==0?b.width:b.height)/2)||1,on=false,orig=vals.slice();
+    var pct=()=>[s.sx,s.sy,s.sz].map(v=>Math.round(v*1000)/10);
+    var mv=ev=>{
+      ev.stopPropagation();
+      if(!on){if(Math.hypot(ev.clientX-px0,ev.clientY-py0)<3)return;on=true;halt(el);wrap.classList.add('resizing');tip.style.display='block'}
+      ev.preventDefault();
+      s[key]=Math.round(Math.min(Math.max(v0*(1+((ev.clientX-px0)*ux+(ev.clientY-py0)*uy)/half),.1),5)*1000)/1000;     // tính từ giá trị lúc bấm, không cộng dồn
+      draw3d(s);var q=pct();tip.textContent=(nd.o||'Vật 3D')+' · dãn trục '+nm+' → X '+q[0]+'% · Y '+q[1]+'% · Z '+q[2]+'%';
+    };
+    var up=ev=>{
+      ev.stopPropagation();if(!on)return;
+      if(ev.type=='pointercancel'||!el.isConnected){s.sx=orig[0];s.sy=orig[1];s.sz=orig[2];draw3d(s);return}
+      var q=pct();if(savePart(nd,'m3dstretch',{x:q[0],y:q[1],z:q[2]})){draw();update();sync()}else say('Không tìm thấy khối tạo ra vật này nên chưa lưu được tỉ lệ trục.');
+    };
+    track(e,mv,up);
+  };
   var grow=(e,hx,hy)=>{
-    if(e.button!==0||!sel||!sel.el||!sel.el.isConnected)return;
-    var el=sel.el,nd=sel.nd,sx=e.clientX,sy=e.clientY,b=el.getBoundingClientRect(),r=st.getBoundingClientRect();
+    if(e.button!==0)return;var el=cur();if(!el)return;
+    if(el._3&&!(hx&&hy))return stretch3(e,el,hx,hy);          // vật 3D: chấm cạnh kéo dãn trục cục bộ; chấm góc vẫn phóng đều
+    var nd=sel.nd,sx=e.clientX,sy=e.clientY,b=el.getBoundingClientRect(),r=st.getBoundingClientRect();      // snapshot MỚI cho thao tác này (chuột, khung, tâm, tỉ lệ)
     var bw=b.width,bh=b.height,vx=hx*bw,vy=hy*bh,L2=vx*vx+vy*vy;if(!L2)return;      // v = từ điểm đối diện (đứng yên) tới dấu chấm đang kéo
-    var s0=parseFloat(el.style.scale)||1,a0x=parseFloat(el.style.left)||0,a0y=parseFloat(el.style.top)||0;
-    var big=Math.max(bw,bh),fmin=Math.min(1,16/big),fmax=Math.max(1,2*Math.max(r.width,r.height)/big);
-    var on=false,rs=null,X=a0x,Y=a0y,S=Math.round(s0*1000)/10,orig={l:el.style.left,t:el.style.top,s:el.style.scale};
+    var sx0=el._sx||1,sy0=el._sy||1,s0=el._su!=null?el._su:(parseFloat(el.style.scale)||1)/sx0,a0x=parseFloat(el.style.left)||0,a0y=parseFloat(el.style.top)||0;
+    var edge=!(hx&&hy),bd=hy==0?bw:bh,big=edge?bd:Math.max(bw,bh),fmin=Math.min(1,16/big),fmax=Math.max(1,2*(edge?(hy==0?r.width:r.height):Math.max(r.width,r.height))/big);   // edge: chấm giữa cạnh → chỉ một chiều
+    var on=false,rs=null,X=a0x,Y=a0y,S=Math.round(s0*1000)/10,SX=Math.round(sx0*1000)/10,SY=Math.round(sy0*1000)/10,orig={l:el.style.left,t:el.style.top,s:el.style.scale,su:el._su,sx:el._sx,sy:el._sy};
     var mv=ev=>{
       ev.stopPropagation();
       var dx=ev.clientX-sx,dy=ev.clientY-sy;
       if(!on){if(Math.hypot(dx,dy)<3)return;on=true;halt(el);rs=freeze(el);wrap.classList.add('resizing');tip.style.display='block'}
       ev.preventDefault();
-      var f=Math.min(Math.max(1+(dx*vx+dy*vy)/L2,fmin),fmax);                       // hệ số phóng theo hình chiếu chuột lên đường chéo/trục
-      X=Math.round((a0x+(f-1)*vx/2/r.width*100)*10)/10;Y=Math.round((a0y+(f-1)*vy/2/r.height*100)*10)/10;   // tâm dời để điểm đối diện đứng yên
-      S=Math.round(s0*f*1000)/10;
-      el.style.left=X+'%';el.style.top=Y+'%';el.style.scale=S/100;
+      var f,su=s0,kx=sx0,ky=sy0;      // kx,ky: tỉ lệ kéo dãn (KHÔNG đặt tên sx,sy vì trùng toạ độ chuột lúc nhấn)
+      if(edge){                                                                   // CẠNH: kéo dãn/nén theo MỘT chiều, cạnh đối diện đứng yên
+        f=Math.min(Math.max(1+(hy==0?dx*hx:dy*hy)/bd,fmin),fmax);
+        if(hy==0){kx=sx0*f;X=Math.round((a0x+(f-1)*hx*bw/2/r.width*100)*10)/10;Y=a0y}else{ky=sy0*f;Y=Math.round((a0y+(f-1)*hy*bh/2/r.height*100)*10)/10;X=a0x}
+        SX=Math.round(kx*1000)/10;SY=Math.round(ky*1000)/10;
+      }else{                                                                      // GÓC: phóng đều tỉ lệ
+        f=Math.min(Math.max(1+(dx*vx+dy*vy)/L2,fmin),fmax);                       // hệ số phóng theo hình chiếu chuột lên đường chéo
+        X=Math.round((a0x+(f-1)*vx/2/r.width*100)*10)/10;Y=Math.round((a0y+(f-1)*vy/2/r.height*100)*10)/10;   // tâm dời để điểm đối diện đứng yên
+        S=Math.round(s0*f*1000)/10;su=S/100;
+      }
+      el._su=su;el._sx=kx;el._sy=ky;el.style.left=X+'%';el.style.top=Y+'%';el.style.scale=(su*kx)+' '+(su*ky);
       follow(el);sync();
-      tip.textContent=(nd.o||'Vật')+' · cỡ '+S+'% · x '+X+' · y '+Y;
+      tip.textContent=(nd.o||'Vật')+(edge?' · kéo dãn ngang '+SX+'% · dọc '+SY+'%':' · cỡ '+S+'%')+' · x '+X+' · y '+Y;
     };
-    var off=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)};
+    var off=()=>{};
     var up=ev=>{
       ev.stopPropagation();off();if(!on)return;
       wrap.classList.remove('resizing');tip.style.display='none';if(rs)rs();
-      if(ev.type=='pointercancel'||!el.isConnected){el.style.left=orig.l;el.style.top=orig.t;el.style.scale=orig.s;sync();return}
-      if(savePart(nd,'pos',{x:X,y:Y})&&savePart(nd,'scale',{v:S})){if(extOn.timeline&&TL.auto)tlKey(el);draw();update()}else say('Không tìm thấy khối tạo ra vật này nên chưa lưu được kích thước.');
+      if(ev.type=='pointercancel'||!el.isConnected){el.style.left=orig.l;el.style.top=orig.t;el.style.scale=orig.s;el._su=orig.su;el._sx=orig.sx;el._sy=orig.sy;sync();return}
+      if(savePart(nd,'pos',{x:X,y:Y})&&(edge?savePart(nd,'stretch',{x:SX,y:SY}):savePart(nd,'scale',{v:S}))){if(extOn.timeline&&TL.auto)tlKey(el);draw();update()}else say('Không tìm thấy khối tạo ra vật này nên chưa lưu được kích thước.');
     };
-    window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+    track(e,mv,up);
   };
   [['nw',-1,-1,'nwse'],['n',0,-1,'ns'],['ne',1,-1,'nesw'],['e',1,0,'ew'],['se',1,1,'nwse'],['s',0,1,'ns'],['sw',-1,1,'nesw'],['w',-1,0,'ew']].forEach(h=>{
     var d=box('position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;box-sizing:border-box;background:#fff;border:2px solid #7c4dff;border-radius:3px;pointer-events:auto;touch-action:none;cursor:'+h[3]+'-resize;left:'+(h[1]+1)*50+'%;top:'+(h[2]+1)*50+'%');
@@ -1144,12 +1227,53 @@ function savePos(nd,X,Y){return savePart(nd,'pos',{x:X,y:Y})}
     // chặn nổi bọt: bấm dấu chấm không lọt xuống thân vật / sân khấu (và thân vật bỏ qua mọi sự kiện bắt đầu từ dấu chấm, xem ".rh" ở dưới)
     d.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();grow(e,h[1],h[2])});
   });
+  // ---- chấm điều khiển 3D (lớp .r3): chỉ hiện khi vật đang chọn là mô hình 3D (el._3), tách biệt với 8 chấm chỉnh cỡ ----
+  var h3=[];
+  function sync3(r,w,el){         // đặt hàng chấm ở phía đối diện thẻ tên (không đè nhau), kẹp trong sân khấu
+    if(!h3.length)return;
+    var on=!!el._3;h3.forEach(d=>{d.style.display=on?'flex':'none'});if(!on)return;
+    var fl=r.left-w.left-wrap.clientLeft,ft=r.top-w.top-wrap.clientTop,W=w.width-2*wrap.clientLeft,H=w.height-2*wrap.clientTop,gap=26,n=h3.length;
+    var y=Math.min(Math.max(ft>=28?ft+r.height+8:ft-30,2),H-24)-ft;                 // thẻ tên ở trên → hàng 3D ở dưới (và ngược lại)
+    var x0=Math.min(Math.max(fl+r.width/2-gap*(n-1)/2,13),W-13-gap*(n-1));
+    h3.forEach((d,i)=>{d.style.left=(x0+gap*i-fl)+'px';d.style.top=y+'px'});
+  }
+  var angs=s=>M3H.ang(s.R).map(v=>Math.round(v));
+  var turn3=(e,ax)=>{             // ax: 0=quay quanh X (kéo lên/xuống) · 1=quanh Y (kéo trái/phải) · 2=quanh Z (kéo vòng quanh vật) · 3=đặt lại góc mặc định
+    if(e.button!==0)return;var el=cur();if(!el||!el._3)return;
+    var nd=sel.nd,s=el._3,H=M3H,k0={su:el._su,sx:el._sx,sy:el._sy,sc:el.style.scale},q0=[s.sx,s.sy,s.sz],sx=e.clientX,sy=e.clientY,R0=s.R.map(q=>q.slice()),on=false,b=el.getBoundingClientRect(),cx=b.left+b.width/2,cy=b.top+b.height/2,last=Math.atan2(sy-cy,sx-cx),acc=0;
+    var commit=()=>{var g=H.ang(s.R).map(v=>Math.round(v*10)/10);if(savePart(nd,'m3dset',{x:g[0],y:g[1],z:g[2]})){draw();update();sync()}else say('Không tìm thấy khối tạo ra vật này nên chưa lưu được góc xoay.')};
+    var mv=ev=>{
+      ev.stopPropagation();
+      if(ax==3||(!on&&Math.hypot(ev.clientX-sx,ev.clientY-sy)<3))return;
+      if(!on){on=true;halt(el);wrap.classList.add('resizing');tip.style.display='block';sx=ev.clientX;sy=ev.clientY;last=Math.atan2(ev.clientY-cy,ev.clientX-cx);acc=0}   // mốc chuột/góc tính từ đúng lúc bắt đầu kéo xoay lần này
+      ev.preventDefault();
+      var d;if(ax==0)d=(ev.clientY-sy)*.5;else if(ax==1)d=(ev.clientX-sx)*.5;
+      else{var a=Math.atan2(ev.clientY-cy,ev.clientX-cx),da=a-last;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;acc+=da;last=a;d=-acc*180/Math.PI}   // kéo cùng chiều kim đồng hồ → vật xoay cùng chiều
+      s.R=H.orth(H.mul(H.rot(ax,d),R0));s.sx=q0[0];s.sy=q0[1];s.sz=q0[2];draw3d(s);el._su=k0.su;el._sx=k0.sx;el._sy=k0.sy;el.style.scale=k0.sc;     // xoay không được đổi tỉ lệ kéo dãn                          // quay quanh trục màn hình, cộng dồn lên góc ban đầu → mượt, không trôi
+      var g=angs(s);tip.textContent=(nd.o||'Vật 3D')+' · góc x '+g[0]+'° · y '+g[1]+'° · z '+g[2]+'°';
+    };
+    var off=()=>{};
+    var up=ev=>{
+      ev.stopPropagation();off();
+      if(ax==3){if(ev.type!='pointercancel'&&el.isConnected){s.R=H.euler(20,30,0);draw3d(s);commit()}return}
+      if(!on)return;
+      wrap.classList.remove('resizing');tip.style.display='none';
+      if(ev.type=='pointercancel'||!el.isConnected){s.R=R0;draw3d(s);return}
+      commit();
+    };
+    track(e,mv,up);
+  };
+  [['X','#f97316','Xoay quanh trục X: kéo lên/xuống'],['Y','#16a34a','Xoay quanh trục Y: kéo trái/phải'],['Z','#2563eb','Xoay quanh trục Z (nghiêng): kéo vòng quanh vật'],['↺','#475569','Đặt lại góc xoay về mặc định (20, 30, 0)']].forEach((h,i)=>{
+    var d=box('position:absolute;display:none;align-items:center;justify-content:center;width:22px;height:22px;margin-left:-11px;border-radius:50%;box-sizing:border-box;background:'+h[1]+';color:#fff;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4);font:700 12px system-ui,sans-serif;cursor:grab;pointer-events:auto;touch-action:none');
+    d.className='r3';d.textContent=h[0];d.title=h[2];fr.appendChild(d);h3.push(d);
+    d.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();turn3(e,i)});       // chặn nổi bọt như 8 chấm chỉnh cỡ
+  });
   // ---- kéo THÂN vật để di chuyển: kích thước luôn giữ nguyên ----
-  wrap.addEventListener('pointermove',e=>{if(e.pointerType!='mouse'||e.buttons||wrap.classList.contains('dragging')||wrap.classList.contains('resizing'))return;if(e.target.closest&&e.target.closest('.rh,.sb'))return;wrap.style.cursor=(chk.checked&&hit(e.clientX,e.clientY))?'grab':''});
+  wrap.addEventListener('pointermove',e=>{if(e.pointerType!='mouse'||e.buttons||wrap.classList.contains('dragging')||wrap.classList.contains('resizing'))return;if(e.target.closest&&e.target.closest('.rh,.sb,.r3'))return;wrap.style.cursor=(chk.checked&&hit(e.clientX,e.clientY))?'grab':''});
   wrap.addEventListener('pointerleave',()=>{wrap.style.cursor=''});
   wrap.addEventListener('pointerdown',e=>{
     if(!chk.checked||e.button!==0||!e.isPrimary)return;
-    if(e.target.closest&&e.target.closest('.rh,.sb,#fwd,input,button,select,textarea'))return;   // dấu chấm/nút/ô nhập: không phải thân vật
+    if(e.target.closest&&e.target.closest('.rh,.sb,.r3,#fwd,input,button,select,textarea'))return;   // dấu chấm/nút/ô nhập: không phải thân vật
     var el=hit(e.clientX,e.clientY);
     if(!el){select(null);return}                         // bấm vào chỗ trống: bỏ chọn
     select(el);
@@ -1171,14 +1295,14 @@ function savePos(nd,X,Y){return savePart(nd,'pos',{x:X,y:Y})}
       follow(el);sync();
       tip.textContent=(nd.o||'Vật')+' · x '+X+' · y '+Y;
     };
-    var off=()=>{window.removeEventListener('pointermove',mv);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up)};
+    var off=()=>{};
     var up=ev=>{
       off();if(!on)return;
       wrap.classList.remove('dragging');tip.style.display='none';if(rs)rs();
       if(ev.type=='pointercancel'||!el.isConnected){el.style.left=orig.l;el.style.top=orig.t;sync();return}
       if(savePos(nd,X,Y)){if(extOn.timeline&&TL.auto)tlKey(el);draw();update()}else say('Không tìm thấy khối tạo ra vật này nên chưa lưu được vị trí.');
     };
-    window.addEventListener('pointermove',mv);window.addEventListener('pointerup',up);window.addEventListener('pointercancel',up);
+    track(e,mv,up);
   },true);   // pha capture: đọc vị trí trước khi khối "Khi bấm vào" kịp chạy; không chặn sự kiện của ai
 })();
 setInterval(()=>{var s=$('stage'),t=[];if(s._v)for(var k in s._v)t.push(k+' = '+String(s._v[k]).slice(0,80));if(s._l)for(var l in s._l)t.push('['+l+'] '+JSON.stringify(s._l[l]));$('mon').textContent=t.length?'📊 '+t.join(' · '):''},300);
